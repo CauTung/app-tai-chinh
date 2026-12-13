@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS categories (
     is_active               BOOLEAN NOT NULL DEFAULT TRUE
 );
 
--- 3. Quy tắc chia tỷ lệ cho giỏ 'shared' (Tầng 1 Tiệm 2 + Tầng 2 Gia đình)
+-- 3. Quy tắc chia tỷ lệ cho giỏ 'shared' (Tầng 1 Tiệm 1 + Tầng 2 Gia đình)
 CREATE TABLE IF NOT EXISTS allocation_rules (
     id              SERIAL PRIMARY KEY,
     category_id     INTEGER UNIQUE REFERENCES categories(id) ON DELETE CASCADE,

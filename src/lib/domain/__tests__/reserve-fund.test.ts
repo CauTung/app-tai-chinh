@@ -5,7 +5,7 @@ describe("calculateReserveFund", () => {
   const sampleRules = [
     {
       id: 2,
-      name: "Tiền nhà Tiệm 1 (2 tháng/lần)",
+      name: "Tiền nhà Tiệm 2 (2 tháng/lần)",
       type: "expense" as const,
       amount: 10000000,
       intervalMonths: 2,
@@ -38,11 +38,30 @@ describe("calculateReserveFund", () => {
     expect(res.items).toHaveLength(1);
     expect(res.items[0]).toEqual({
       recurring_rule_id: 2,
-      name: "Tiền nhà Tiệm 1 (2 tháng/lần)",
+      name: "Tiền nhà Tiệm 2 (2 tháng/lần)",
       full_amount: 10000000,
       next_due_date: "2027-01-05",
       reserved_so_far: 5000000,
     });
+  });
+
+  it("computes 3-month cycle reserve for Tiệm 1 + Nhà across months", () => {
+    const threeMonthRule = [
+      {
+        id: 4,
+        name: "Tiền thuê nhà Tiệm 1 + Nhà (3 tháng/lần)",
+        type: "expense" as const,
+        amount: 27000000,
+        intervalMonths: 3,
+        nextDueDate: "2027-04-01",
+        isActive: true,
+      },
+    ];
+
+    expect(calculateReserveFund(threeMonthRule, "2027-01").total_required).toBe(0);
+    expect(calculateReserveFund(threeMonthRule, "2027-02").total_required).toBe(9000000);
+    expect(calculateReserveFund(threeMonthRule, "2027-03").total_required).toBe(18000000);
+    expect(calculateReserveFund(threeMonthRule, "2027-04").total_required).toBe(27000000);
   });
 
   it("requires 100% when due in current month or overdue", () => {

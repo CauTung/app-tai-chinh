@@ -88,7 +88,7 @@ export async function POST(request: Request) {
 
       let ruleOut: { shop1_pct: number; shop2_pct: number; family_pct: number } | null = null;
       if (parsed.default_entity === "shared") {
-        const rule = parsed.allocation_rule ?? { shop1_pct: 0, shop2_pct: 50, family_pct: 50 };
+        const rule = parsed.allocation_rule ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
         await tx.insert(allocationRules).values({
           categoryId: created.id,
           shop1Pct: rule.shop1_pct,

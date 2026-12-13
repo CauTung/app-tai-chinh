@@ -67,8 +67,8 @@ export async function PATCH(
         if (!rule) {
           await tx.insert(allocationRules).values({
             categoryId: id,
-            shop1Pct: 0,
-            shop2Pct: 50,
+            shop1Pct: 50,
+            shop2Pct: 0,
             familyPct: 50,
           });
         }

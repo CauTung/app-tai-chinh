@@ -77,7 +77,7 @@ export default function SettingsPage() {
         {};
       for (const c of catRes.categories) {
         if (c.default_entity === "shared") {
-          drafts[c.id] = c.allocation_rule ?? { shop1_pct: 0, shop2_pct: 50, family_pct: 50 };
+          drafts[c.id] = c.allocation_rule ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
         }
       }
       setAllocDrafts(drafts);
@@ -107,7 +107,7 @@ export default function SettingsPage() {
           {};
         for (const c of catRes.categories) {
           if (c.default_entity === "shared") {
-            drafts[c.id] = c.allocation_rule ?? { shop1_pct: 0, shop2_pct: 50, family_pct: 50 };
+            drafts[c.id] = c.allocation_rule ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
           }
         }
         setAllocDrafts(drafts);
@@ -123,26 +123,26 @@ export default function SettingsPage() {
     };
   }, [showToast]);
 
-  function updateShop2Pct(catId: number, nextShop2: number) {
+  function updateShop1Pct(catId: number, nextShop1: number) {
     setAllocDrafts((prev) => {
-      const cur = prev[catId] ?? { shop1_pct: 0, shop2_pct: 50, family_pct: 50 };
-      const clampedShop2 = Math.max(0, Math.min(100 - cur.shop1_pct, nextShop2));
+      const cur = prev[catId] ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
+      const clampedShop1 = Math.max(0, Math.min(100 - cur.shop2_pct, nextShop1));
       return {
         ...prev,
         [catId]: {
-          shop1_pct: cur.shop1_pct,
-          shop2_pct: clampedShop2,
-          family_pct: 100 - cur.shop1_pct - clampedShop2,
+          shop1_pct: clampedShop1,
+          shop2_pct: cur.shop2_pct,
+          family_pct: 100 - clampedShop1 - cur.shop2_pct,
         },
       };
     });
   }
 
-  function updateShop1Pct(catId: number, nextShop1: number) {
+  function updateShop2Pct(catId: number, nextShop2: number) {
     setAllocDrafts((prev) => {
-      const cur = prev[catId] ?? { shop1_pct: 0, shop2_pct: 50, family_pct: 50 };
-      const clampedShop1 = Math.max(0, Math.min(100, nextShop1));
-      const clampedShop2 = Math.min(cur.shop2_pct, 100 - clampedShop1);
+      const cur = prev[catId] ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
+      const clampedShop2 = Math.max(0, Math.min(100, nextShop2));
+      const clampedShop1 = Math.min(cur.shop1_pct, 100 - clampedShop2);
       return {
         ...prev,
         [catId]: {
@@ -329,7 +329,7 @@ export default function SettingsPage() {
           <div className="mb-3 flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-teal-700" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Tỷ lệ chia giỏ Chung (T2 + Nhà)</h2>
+              <h2 className="text-sm font-bold text-slate-900">Tỷ lệ chia giỏ Chung (T1 + Nhà)</h2>
               <p className="text-[11px] text-slate-500">
                 Tổng 3 bên luôn khóa bằng 100%. Chỉ áp dụng cho giao dịch mới.
               </p>
@@ -342,8 +342,8 @@ export default function SettingsPage() {
             <div className="space-y-3">
               {sharedCategories.map((cat) => {
                 const draft = allocDrafts[cat.id] ?? {
-                  shop1_pct: 0,
-                  shop2_pct: 50,
+                  shop1_pct: 50,
+                  shop2_pct: 0,
                   family_pct: 50,
                 };
                 return (
@@ -367,11 +367,11 @@ export default function SettingsPage() {
                     <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
                       <div className="rounded-lg bg-white p-1.5 border border-slate-200">
                         <div className="text-slate-500">Tiệm 1</div>
-                        <div className="font-mono font-bold text-violet-700">{draft.shop1_pct}%</div>
+                        <div className="font-mono font-bold text-teal-700">{draft.shop1_pct}%</div>
                       </div>
                       <div className="rounded-lg bg-white p-1.5 border border-slate-200">
                         <div className="text-slate-500">Tiệm 2</div>
-                        <div className="font-mono font-bold text-teal-700">{draft.shop2_pct}%</div>
+                        <div className="font-mono font-bold text-violet-700">{draft.shop2_pct}%</div>
                       </div>
                       <div className="rounded-lg bg-white p-1.5 border border-slate-200">
                         <div className="text-slate-500">Gia đình</div>
@@ -381,26 +381,26 @@ export default function SettingsPage() {
 
                     <div className="space-y-1.5">
                       <label className="flex items-center justify-between text-[11px] text-slate-600">
-                        <span>Tiệm 2 ({draft.shop2_pct}%)</span>
+                        <span>Tiệm 1 ({draft.shop1_pct}%)</span>
                         <input
                           type="range"
                           min={0}
-                          max={100 - draft.shop1_pct}
+                          max={100 - draft.shop2_pct}
                           step={5}
-                          value={draft.shop2_pct}
-                          onChange={(e) => updateShop2Pct(cat.id, Number(e.target.value))}
+                          value={draft.shop1_pct}
+                          onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
                           className="w-40 accent-teal-700"
                         />
                       </label>
                       <label className="flex items-center justify-between text-[11px] text-slate-600">
-                        <span>Tiệm 1 ({draft.shop1_pct}%)</span>
+                        <span>Tiệm 2 ({draft.shop2_pct}%)</span>
                         <input
                           type="range"
                           min={0}
                           max={100}
                           step={5}
-                          value={draft.shop1_pct}
-                          onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
+                          value={draft.shop2_pct}
+                          onChange={(e) => updateShop2Pct(cat.id, Number(e.target.value))}
                           className="w-40 accent-violet-700"
                         />
                       </label>

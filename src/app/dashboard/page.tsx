@@ -229,7 +229,7 @@ export default function DashboardPage() {
                 [
                   {
                     key: "shop1" as const,
-                    title: "Tiệm 1",
+                    title: "Tiệm 1 (Tại nhà)",
                     sub: "Chạm để xem chi tiết phân bổ",
                     incomeLabel: "Thu",
                     expenseLabel: "Chi",
@@ -237,7 +237,7 @@ export default function DashboardPage() {
                   },
                   {
                     key: "shop2" as const,
-                    title: "Tiệm 2 (Tại nhà)",
+                    title: "Tiệm 2",
                     sub: "Chạm để xem chi tiết phân bổ",
                     incomeLabel: "Thu",
                     expenseLabel: "Chi",

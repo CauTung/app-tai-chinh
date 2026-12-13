@@ -63,7 +63,7 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
   family: "Gia đình",
   shop1: "Tiệm 1",
   shop2: "Tiệm 2",
-  shared: "Chung (T2+Nhà)",
+  shared: "Chung (T1+Nhà)",
 };
 
 export const ENTITY_BADGE_CLASSES: Record<EntityType, string> = {

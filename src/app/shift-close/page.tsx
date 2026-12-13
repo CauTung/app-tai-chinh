@@ -12,7 +12,7 @@ import type { BootstrapResponse } from "@/lib/types";
 export default function ShiftClosePage() {
   const { showToast } = useToast();
   const [userDisplay, setUserDisplay] = useState<string>("");
-  const [entity, setEntity] = useState<"shop1" | "shop2">("shop2");
+  const [entity, setEntity] = useState<"shop1" | "shop2">("shop1");
   const [txnDate, setTxnDate] = useState(() => getTodayVN());
 
   const [cashDigits, setCashDigits] = useState("");
@@ -94,8 +94,8 @@ export default function ShiftClosePage() {
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                { key: "shop1", label: "Tiệm 1" },
-                { key: "shop2", label: "Tiệm 2 (Tại nhà)" },
+                { key: "shop1", label: "Tiệm 1 (Tại nhà)" },
+                { key: "shop2", label: "Tiệm 2" },
               ] as const
             ).map((s) => (
               <button
