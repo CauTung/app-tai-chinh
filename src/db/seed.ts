@@ -85,7 +85,7 @@ async function main() {
     // B. Family expense
     {
       slug: "groceries",
-      name: "Đi chợ & Ăn uống",
+      name: "Ăn uống & Đi chợ",
       icon: "utensils",
       type: "expense" as const,
       defaultEntity: "family" as const,
@@ -95,7 +95,7 @@ async function main() {
     },
     {
       slug: "kids",
-      name: "Con cái (Học phí, sữa, bỉm)",
+      name: "Con cái",
       icon: "baby",
       type: "expense" as const,
       defaultEntity: "family" as const,
@@ -167,7 +167,7 @@ async function main() {
     // C. Shared expense (T1 + Family)
     {
       slug: "shared_utilities",
-      name: "Điện nước (T1 + Nhà)",
+      name: "Điện nước chung",
       icon: "zap",
       type: "expense" as const,
       defaultEntity: "shared" as const,
@@ -177,7 +177,7 @@ async function main() {
     },
     {
       slug: "shared_supplies",
-      name: "Khăn giấy & Đồ dùng chung",
+      name: "Đồ dùng & Tiêu hao chung",
       icon: "scroll-text",
       type: "expense" as const,
       defaultEntity: "shared" as const,
@@ -187,7 +187,7 @@ async function main() {
     },
     {
       slug: "shared_laundry",
-      name: "Giặt giũ (Khăn tiệm & đồ nhà)",
+      name: "Giặt giũ chung",
       icon: "shirt",
       type: "expense" as const,
       defaultEntity: "shared" as const,
@@ -197,7 +197,7 @@ async function main() {
     },
     {
       slug: "shared_internet",
-      name: "Internet & Mạng (T1 + Nhà)",
+      name: "Internet & Mạng chung",
       icon: "wifi",
       type: "expense" as const,
       defaultEntity: "shared" as const,
@@ -207,13 +207,23 @@ async function main() {
     },
     {
       slug: "shared_rent",
-      name: "Tiền thuê nhà (Tầng 1 + 2)",
+      name: "Tiền thuê nhà (T1 + Nhà)",
       icon: "home",
       type: "expense" as const,
       defaultEntity: "shared" as const,
       askShopPicker: false,
       defaultAmortizeMonths: 3,
       sortOrder: 240,
+    },
+    {
+      slug: "shared_other",
+      name: "Chi phí chung khác",
+      icon: "ellipsis",
+      type: "expense" as const,
+      defaultEntity: "shared" as const,
+      askShopPicker: false,
+      defaultAmortizeMonths: 1,
+      sortOrder: 250,
     },
 
     // D. Shop expenses
@@ -249,7 +259,7 @@ async function main() {
     },
     {
       slug: "nail_supplies",
-      name: "Vật tư Móng (Gel, đá, phụ kiện)",
+      name: "Vật tư Móng",
       icon: "hand",
       type: "expense" as const,
       defaultEntity: "shop1" as const,
@@ -259,7 +269,7 @@ async function main() {
     },
     {
       slug: "lash_supplies",
-      name: "Vật tư Mi (Keo, mi, nhíp)",
+      name: "Vật tư Mi",
       icon: "eye",
       type: "expense" as const,
       defaultEntity: "shop1" as const,
@@ -269,7 +279,7 @@ async function main() {
     },
     {
       slug: "wash_supplies",
-      name: "Vật tư Gội (Dầu gội, xả, thảo dược)",
+      name: "Vật tư Gội",
       icon: "droplets",
       type: "expense" as const,
       defaultEntity: "shop1" as const,
@@ -325,7 +335,8 @@ async function main() {
     { slug: "shared_supplies", shop1Pct: 80, shop2Pct: 0, familyPct: 20 },
     { slug: "shared_laundry", shop1Pct: 80, shop2Pct: 0, familyPct: 20 },
     { slug: "shared_internet", shop1Pct: 50, shop2Pct: 0, familyPct: 50 },
-    { slug: "shared_rent", shop1Pct: 50, shop2Pct: 0, familyPct: 50 },
+    { slug: "shared_rent", shop1Pct: 70, shop2Pct: 0, familyPct: 30 },
+    { slug: "shared_other", shop1Pct: 50, shop2Pct: 0, familyPct: 50 },
   ];
 
   for (const rule of sharedRules) {

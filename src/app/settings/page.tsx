@@ -386,7 +386,7 @@ export default function SettingsPage() {
                           type="range"
                           min={0}
                           max={100 - draft.shop2_pct}
-                          step={5}
+                          step={1}
                           value={draft.shop1_pct}
                           onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
                           className="w-40 accent-teal-700"
@@ -398,7 +398,7 @@ export default function SettingsPage() {
                           type="range"
                           min={0}
                           max={100}
-                          step={5}
+                          step={1}
                           value={draft.shop2_pct}
                           onChange={(e) => updateShop2Pct(cat.id, Number(e.target.value))}
                           className="w-40 accent-violet-700"
