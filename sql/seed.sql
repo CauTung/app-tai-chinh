@@ -1,0 +1,61 @@
+BEGIN;
+
+-- 0. Cấu hình mặc định
+INSERT INTO app_settings (key, value) VALUES
+    ('babysitter_base_fee', '50000'),
+    ('babysitter_meal_fee', '30000')
+ON CONFLICT (key) DO NOTHING;
+
+-- 1. Tài khoản mặc định (sử dụng `npm run db:seed` để sinh bcrypt hash thật từ .env)
+INSERT INTO users (username, display_name, password_hash, role, default_entity) VALUES
+    ('husband', 'Chồng', '$2b$10$REPLACE_WITH_REAL_BCRYPT_HASH_HUSBAND', 'husband', 'family'),
+    ('wife',    'Vợ',    '$2b$10$REPLACE_WITH_REAL_BCRYPT_HASH_WIFE',    'wife',    'family')
+ON CONFLICT (username) DO NOTHING;
+
+-- 2. Danh mục thông minh
+INSERT INTO categories (slug, name, icon, type, default_entity, ask_shop_picker, default_amortize_months, sort_order) VALUES
+    ('shop_revenue',       'Doanh thu tiệm',                   'store',          'income',  'shop2',  TRUE,  1, 10),
+    ('office_salary',      'Lương văn phòng',                  'briefcase',      'income',  'family', FALSE, 1, 20),
+    ('other_income',       'Thu nhập khác / Thưởng',           'sparkles',       'income',  'family', FALSE, 1, 30),
+
+    ('groceries',          'Đi chợ & Ăn uống',                 'utensils',       'expense', 'family', FALSE, 1, 100),
+    ('kids',               'Con cái (Học phí, sữa, bỉm)',      'baby',           'expense', 'family', FALSE, 1, 110),
+    ('babysitter_evening', 'Đón & trông con tối',              'clock',          'expense', 'family', FALSE, 1, 120),
+    ('transport',          'Xăng xe & Đi lại',                 'fuel',           'expense', 'family', FALSE, 1, 130),
+    ('shopping',           'Mua sắm & Cá nhân',                'shopping-bag',   'expense', 'family', FALSE, 1, 140),
+    ('medical',            'Y tế & Thuốc men',                 'heart-pulse',    'expense', 'family', FALSE, 1, 150),
+    ('gifts',              'Hiếu hỷ & Biếu tặng',              'gift',           'expense', 'family', FALSE, 1, 160),
+    ('family_other',       'Chi tiêu nhà khác',                'ellipsis',       'expense', 'family', FALSE, 1, 170),
+
+    ('shared_utilities',   'Điện nước (T2 + Nhà)',             'zap',            'expense', 'shared', FALSE, 1, 200),
+    ('shared_supplies',    'Khăn giấy & Đồ dùng chung',        'scroll-text',    'expense', 'shared', FALSE, 1, 210),
+    ('shared_laundry',     'Giặt giũ (Khăn tiệm & đồ nhà)',    'shirt',          'expense', 'shared', FALSE, 1, 220),
+    ('shared_internet',    'Internet & Mạng (T2 + Nhà)',       'wifi',           'expense', 'shared', FALSE, 1, 230),
+    ('shared_rent',        'Tiền thuê nhà (Tầng 1 + 2)',       'home',           'expense', 'shared', FALSE, 1, 240),
+
+    ('shop1_rent',         'Tiền nhà Tiệm 1',                  'building-2',     'expense', 'shop1',  FALSE, 2, 300),
+    ('shop1_staff',        'Lương & Hoa hồng NV',              'users',          'expense', 'shop1',  FALSE, 1, 310),
+    ('shop1_utilities',    'Điện nước & Mạng Tiệm 1',          'plug',           'expense', 'shop1',  FALSE, 1, 320),
+    ('nail_supplies',      'Vật tư Móng (Gel, đá, phụ kiện)',  'hand',           'expense', 'shop2',  TRUE,  1, 330),
+    ('lash_supplies',      'Vật tư Mi (Keo, mi, nhíp)',        'eye',            'expense', 'shop2',  TRUE,  1, 340),
+    ('wash_supplies',      'Vật tư Gội (Dầu gội, xả, thảo dược)', 'droplets',    'expense', 'shop2',  TRUE,  1, 350),
+    ('shop_marketing',     'Quảng cáo & Khuyến mãi',           'megaphone',      'expense', 'shop2',  TRUE,  1, 360),
+    ('shop_maintenance',   'Sửa chữa & Máy móc tiệm',          'wrench',         'expense', 'shop2',  TRUE,  1, 370),
+    ('shop_other',         'Chi phí tiệm khác',                'receipt',        'expense', 'shop2',  TRUE,  1, 380)
+ON CONFLICT (slug) DO NOTHING;
+
+-- 3. Tỷ lệ phân bổ mặc định cho giỏ 'shared'
+INSERT INTO allocation_rules (category_id, shop1_pct, shop2_pct, family_pct)
+SELECT c.id, v.shop1_pct, v.shop2_pct, v.family_pct
+FROM categories c
+JOIN (VALUES
+    ('shared_utilities', 0, 65, 35),
+    ('shared_supplies',  0, 80, 20),
+    ('shared_laundry',   0, 80, 20),
+    ('shared_internet',  0, 50, 50),
+    ('shared_rent',      0, 50, 50)
+) AS v(slug, shop1_pct, shop2_pct, family_pct)
+ON c.slug = v.slug
+ON CONFLICT (category_id) DO NOTHING;
+
+COMMIT;

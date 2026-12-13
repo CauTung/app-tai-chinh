@@ -10,8 +10,9 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# testing & cache
 /coverage
+/.vitest
 
 # next.js
 /.next/
@@ -20,9 +21,20 @@
 # production
 /build
 
-# misc
+# misc & OS
 .DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
 *.pem
+
+# IDE / editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
 
 # debug
 npm-debug.log*
@@ -30,8 +42,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (keep .env.example committed, ignore all local secrets)
 .env*
+!.env.example
+
+# database dumps & local backups
+*.dump
+*.sql.bak
+backups/
 
 # vercel
 .vercel

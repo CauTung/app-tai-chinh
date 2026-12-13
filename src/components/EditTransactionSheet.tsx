@@ -1,0 +1,283 @@
+"use client";
+
+import React, { useState } from "react";
+import { Trash2, X } from "lucide-react";
+import { apiFetch } from "@/lib/client-api";
+import { formatVND } from "@/lib/domain/date";
+import {
+  ENTITY_LABELS,
+  type CategoryDTO,
+  type EntityType,
+  type PaymentMethod,
+  type TransactionItemDTO,
+  type TransactionType,
+} from "@/lib/types";
+import { useToast } from "./ToastProvider";
+
+function EditTransactionForm({
+  transaction,
+  categories,
+  onClose,
+  onSaved,
+}: {
+  transaction: TransactionItemDTO;
+  categories: CategoryDTO[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { showToast } = useToast();
+  const [amountStr, setAmountStr] = useState(String(transaction.amount));
+  const [txnDate, setTxnDate] = useState(transaction.txn_date);
+  const [type, setType] = useState<TransactionType>(transaction.type);
+  const [entity, setEntity] = useState<EntityType>(transaction.entity);
+  const [categoryId, setCategoryId] = useState<number | "">(transaction.category_id ?? "");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(transaction.payment_method);
+  const [amortizeMonths, setAmortizeMonths] = useState(transaction.amortize_months);
+  const [note, setNote] = useState(transaction.note ?? "");
+  const [saving, setSaving] = useState(false);
+
+  const filteredCategories = categories.filter(
+    (c) => type !== "transfer" && c.type === type
+  );
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    const amount = Number(amountStr.replace(/\D/g, ""));
+    if (!Number.isInteger(amount) || amount <= 0) {
+      showToast("Số tiền phải lớn hơn 0", "error");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await apiFetch(`/api/v1/transactions/${transaction.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          txn_date: txnDate,
+          type,
+          entity,
+          category_id: type === "transfer" ? null : Number(categoryId),
+          amount,
+          payment_method: paymentMethod,
+          amortize_months: type === "transfer" ? 1 : amortizeMonths,
+          note: note.trim() || null,
+        }),
+      });
+      showToast("Đã cập nhật giao dịch & tính lại phân bổ");
+      onSaved();
+      onClose();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Không thể cập nhật", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Xóa giao dịch "${transaction.category_name}" (${formatVND(transaction.amount)})?`)) {
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiFetch(`/api/v1/transactions/${transaction.id}`, { method: "DELETE" });
+      showToast("Đã xóa giao dịch");
+      onSaved();
+      onClose();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Không thể xóa", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">Sửa giao dịch</h3>
+            <p className="text-xs text-slate-500">
+              Nhập bởi {transaction.created_by} · {transaction.txn_date}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Số tiền nguyên (VNĐ)
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={amountStr}
+              onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ""))}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-bold text-slate-900 outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">Ngày</label>
+              <input
+                type="date"
+                value={txnDate}
+                onChange={(e) => setTxnDate(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">Loại</label>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value as TransactionType)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              >
+                <option value="expense">Chi</option>
+                <option value="income">Thu</option>
+                <option value="transfer">Chuyển nội bộ</option>
+              </select>
+            </div>
+          </div>
+
+          {type !== "transfer" ? (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục</label>
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  const nextId = Number(e.target.value);
+                  setCategoryId(nextId);
+                  const found = categories.find((c) => c.id === nextId);
+                  if (found) setEntity(found.default_entity);
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              >
+                <option value="">-- Chọn danh mục --</option>
+                {filteredCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">Thực thể / Giỏ</label>
+              <select
+                value={entity}
+                onChange={(e) => setEntity(e.target.value as EntityType)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              >
+                {(Object.keys(ENTITY_LABELS) as EntityType[]).map((key) => (
+                  <option key={key} value={key}>
+                    {ENTITY_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">Thanh toán</label>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              >
+                <option value="cash">Tiền mặt</option>
+                <option value="bank">Chuyển khoản</option>
+              </select>
+            </div>
+          </div>
+
+          {type !== "transfer" ? (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Chia đều cho số tháng (1–24)
+              </label>
+              <div className="flex gap-2">
+                {[1, 2, 3, 6].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setAmortizeMonths(m)}
+                    className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
+                      amortizeMonths === m
+                        ? "border-teal-700 bg-teal-700 text-white"
+                        : "border-slate-200 bg-white text-slate-700"
+                    }`}
+                  >
+                    {m} tháng
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Ghi chú</label>
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ghi chú thêm..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div className="flex items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleDelete}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 hover:bg-rose-100 disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4" />
+              Xóa
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            >
+              {saving ? "Đang lưu..." : "Lưu thay đổi"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function EditTransactionSheet({
+  transaction,
+  categories,
+  onClose,
+  onSaved,
+}: {
+  transaction: TransactionItemDTO | null;
+  categories: CategoryDTO[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  if (!transaction) return null;
+  return (
+    <EditTransactionForm
+      key={transaction.id}
+      transaction={transaction}
+      categories={categories}
+      onClose={onClose}
+      onSaved={onSaved}
+    />
+  );
+}
