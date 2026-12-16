@@ -104,16 +104,6 @@ async function main() {
       sortOrder: 110,
     },
     {
-      slug: "babysitter_evening",
-      name: "Đón & trông con tối",
-      icon: "clock",
-      type: "expense" as const,
-      defaultEntity: "family" as const,
-      askShopPicker: false,
-      defaultAmortizeMonths: 1,
-      sortOrder: 120,
-    },
-    {
       slug: "transport",
       name: "Xăng xe & Đi lại",
       icon: "fuel",
@@ -417,6 +407,18 @@ async function main() {
       amortizeMonths: 1,
       dayOfMonth: 5,
       nextDueDate: "2027-01-05",
+    },
+    {
+      name: "Đón & trông con tối hàng tháng",
+      type: "expense" as const,
+      entity: "family" as const,
+      slug: "kids",
+      amount: 3000000,
+      paymentMethod: "bank" as const,
+      intervalMonths: 1,
+      amortizeMonths: 1,
+      dayOfMonth: 10,
+      nextDueDate: "2027-01-10",
     },
   ];
 

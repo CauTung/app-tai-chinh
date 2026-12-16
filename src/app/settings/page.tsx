@@ -32,8 +32,6 @@ export default function SettingsPage() {
   const [allocDrafts, setAllocDrafts] = useState<
     Record<number, { shop1_pct: number; shop2_pct: number; family_pct: number }>
   >({});
-  const [baseFee, setBaseFee] = useState("50000");
-  const [mealFee, setMealFee] = useState("30000");
   const [recurring, setRecurring] = useState<RecurringRuleDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | number | null>(null);
@@ -68,8 +66,6 @@ export default function SettingsPage() {
         apiFetch<{ items: RecurringRuleDTO[] }>("/api/v1/recurring?include_inactive=true"),
       ]);
       setUserDisplay(boot.user.display_name);
-      setBaseFee(String(boot.settings.babysitter_base_fee));
-      setMealFee(String(boot.settings.babysitter_meal_fee));
       setCategories(catRes.categories);
       setRecurring(recRes.items);
 
@@ -98,8 +94,6 @@ export default function SettingsPage() {
       .then(([boot, catRes, recRes]) => {
         if (!active) return;
         setUserDisplay(boot.user.display_name);
-        setBaseFee(String(boot.settings.babysitter_base_fee));
-        setMealFee(String(boot.settings.babysitter_meal_fee));
         setCategories(catRes.categories);
         setRecurring(recRes.items);
 
@@ -164,25 +158,6 @@ export default function SettingsPage() {
         body: JSON.stringify(draft),
       });
       showToast("Đã cập nhật tỷ lệ phân bổ (áp dụng cho giao dịch mới)");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Lưu thất bại", "error");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function saveBabysitterRates(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingId("rates");
-    try {
-      await apiFetch("/api/v1/settings/app", {
-        method: "PATCH",
-        body: JSON.stringify({
-          babysitter_base_fee: Number(baseFee.replace(/\D/g, "")) || 0,
-          babysitter_meal_fee: Number(mealFee.replace(/\D/g, "")) || 0,
-        }),
-      });
-      showToast("Đã lưu đơn giá đón con");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Lưu thất bại", "error");
     } finally {
@@ -412,47 +387,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        {/* 2. Babysitter rates */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <h2 className="mb-2.5 text-sm font-bold text-slate-900">Đơn giá đón & trông con</h2>
-          <form onSubmit={saveBabysitterRates} className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
-                  Tiền 1 buổi (VNĐ)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={baseFee}
-                  onChange={(e) => setBaseFee(e.target.value.replace(/\D/g, ""))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold text-slate-900"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
-                  Phụ thu bữa tối (VNĐ)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={mealFee}
-                  onChange={(e) => setMealFee(e.target.value.replace(/\D/g, ""))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold text-slate-900"
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              disabled={savingId === "rates"}
-              className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {savingId === "rates" ? "Đang lưu..." : "Lưu đơn giá đón con"}
-            </button>
-          </form>
-        </section>
-
-        {/* 3. Smart Categories */}
+        {/* 2. Smart Categories */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">Danh mục thông minh</h2>

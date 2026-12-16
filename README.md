@@ -17,8 +17,8 @@
 | `/` | **Nhập nhanh** | Bàn phím số bật mặc định `x1.000đ`, lưới danh mục thông minh tự gợi ý giỏ & số tháng, chọn `Tiệm 1` / `Tiệm 2` khi cần, cảnh báo nhập trùng trong 30 phút (`409 DUPLICATE_SUSPECTED`), 5 giao dịch gần nhất hôm nay (chạm để sửa/xóa). |
 | `/shift-close` | **Chốt ca cuối ngày** | Chọn tiệm (`Tiệm 1` / `Tiệm 2`), nhập Tiền mặt + Chuyển khoản, tùy chọn tách ước lượng Móng / Mi / Gội. |
 | `/dashboard` | **Báo cáo Lỗ / Lãi** | Tích lũy ròng gia đình kèm % so tháng trước, 3 thẻ P&L độc lập (`Tiệm 1`, `Tiệm 2`, `Gia đình`) có drill-down chi tiết, dòng tiền thực TM/CK, hộp cảnh báo **Quỹ giữ chỗ**, Top 5 chi tiêu. |
-| `/tasks` | **Định kỳ & Đón con** | Chấm công nhanh `+1 buổi` bác đón con buổi tối (kèm phụ thu bữa tối) & chốt thanh toán sang sổ Gia đình; xác nhận 1 chạm các khoản thu/chi định kỳ. |
-| `/settings` | **Cài đặt** | Chỉnh tỷ lệ `%` chia giỏ chung `shared` (khóa tổng luôn bằng 100%), đơn giá đón con, quản lý danh mục & khoản định kỳ. |
+| `/tasks` | **Khoản định kỳ** | Xác nhận 1 chạm các khoản thu/chi định kỳ (lương, tiền thuê nhà, học phí, đón trông con tối), có thể sửa số tiền thực tế khi đến kỳ. |
+| `/settings` | **Cài đặt** | Chỉnh tỷ lệ `%` chia giỏ chung `shared` (khóa tổng luôn bằng 100%), quản lý danh mục & khoản định kỳ. |
 | `/login` | **Đăng nhập** | Chọn nhanh `Vợ` / `Chồng` và nhập mật khẩu. |
 
 ## Biến môi trường
