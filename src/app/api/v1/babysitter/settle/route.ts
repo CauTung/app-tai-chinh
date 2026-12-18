@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { babysitterLogs, categories, transactions } from "@/db/schema";
-import { ApiError, handleApiError } from "@/lib/api-response";
+import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getTodayVN } from "@/lib/domain/date";
 import { insertAllocations, resolveAndBuildAllocations } from "@/lib/services/transactions";
@@ -21,7 +21,7 @@ const settleSchema = z.object({
 export async function POST(request: Request) {
   try {
     const session = await requireSession();
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = settleSchema.parse(body);
     const uniqueIds = Array.from(new Set(parsed.log_ids));
     const txnDate = parsed.txn_date ?? getTodayVN();

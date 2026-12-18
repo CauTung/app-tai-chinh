@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { BottomNav } from "./BottomNav";
@@ -16,8 +16,19 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+
+  useEffect(() => {
+    if (!confirmLogout) return;
+    const timer = setTimeout(() => setConfirmLogout(false), 3500);
+    return () => clearTimeout(timer);
+  }, [confirmLogout]);
 
   async function handleLogout() {
+    if (!confirmLogout) {
+      setConfirmLogout(true);
+      return;
+    }
     await apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(() => undefined);
     router.push("/login");
     router.refresh();
@@ -39,9 +50,14 @@ export function AppShell({
             type="button"
             onClick={handleLogout}
             title="Đăng xuất"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
+              confirmLogout
+                ? "bg-rose-50 text-rose-600 ring-1 ring-rose-200"
+                : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            }`}
           >
             <LogOut className="h-4 w-4" />
+            {confirmLogout ? <span>Thoát?</span> : null}
           </button>
         </div>
       </header>

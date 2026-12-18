@@ -37,6 +37,24 @@ export function jsonError(
   );
 }
 
+export async function readJsonBody(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new ApiError(400, "INVALID_JSON", "Dữ liệu gửi lên không đúng định dạng JSON");
+  }
+}
+
+export function parseMonthParam(raw: string | null, fallback: string): string {
+  const value = raw?.trim() || fallback;
+  const match = /^(\d{4})-(\d{2})$/.exec(value);
+  const monthNum = match ? Number(match[2]) : 0;
+  if (!match || monthNum < 1 || monthNum > 12) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Tham số tháng phải có định dạng YYYY-MM");
+  }
+  return value;
+}
+
 export function handleApiError(err: unknown): NextResponse {
   if (err instanceof ApiError) {
     return jsonError(err.status, err.code, err.message, err.details);
@@ -48,7 +66,10 @@ export function handleApiError(err: unknown): NextResponse {
     });
   }
 
-  const pgErr = err as { code?: string; message?: string; detail?: string };
+  const cause = (err as { cause?: unknown })?.cause;
+  const pgSource = cause && typeof cause === "object" ? cause : err;
+  const pgErr = pgSource as { code?: string; message?: string; detail?: string; name?: string };
+
   if (pgErr?.code === "23505") {
     return jsonError(409, "CONFLICT", "Dữ liệu đã tồn tại", { detail: pgErr.detail });
   }
@@ -62,7 +83,60 @@ export function handleApiError(err: unknown): NextResponse {
       detail: pgErr.detail,
     });
   }
+  if (pgErr?.code === "22007" || pgErr?.code === "22008" || pgErr?.code === "22P02") {
+    return jsonError(400, "VALIDATION_ERROR", "Định dạng ngày hoặc tham số không hợp lệ");
+  }
 
   console.error("Unhandled API error:", err);
-  return jsonError(500, "INTERNAL_ERROR", "Đã có lỗi xảy ra ở máy chủ");
+
+  const rawMsg =
+    pgErr?.message || (err instanceof Error ? err.message : String(err ?? ""));
+  const lowerMsg = rawMsg.toLowerCase();
+  const errCode =
+    pgErr?.code ||
+    pgErr?.name ||
+    (err instanceof Error ? err.name : "UNKNOWN");
+
+  if (
+    pgErr?.code === "53300" ||
+    lowerMsg.includes("emaxconnsession") ||
+    lowerMsg.includes("max clients reached") ||
+    lowerMsg.includes("maxclients") ||
+    lowerMsg.includes("too many clients")
+  ) {
+    return jsonError(
+      503,
+      "DB_POOL_EXHAUSTED",
+      "Kết nối CSDL đang quá tải, vui lòng thử lại sau vài giây",
+      { errCode }
+    );
+  }
+
+  if (
+    lowerMsg.includes("timeout") ||
+    lowerMsg.includes("etimedout") ||
+    lowerMsg.includes("econnrefused") ||
+    lowerMsg.includes("enotfound") ||
+    lowerMsg.includes("connection terminated")
+  ) {
+    return jsonError(
+      503,
+      "DB_CONNECTION_ERROR",
+      `Không kết nối được CSDL (${errCode})`,
+      { errCode }
+    );
+  }
+
+  // Strip potential connection URLs before surfacing a short diagnostic summary
+  const safeMsg = rawMsg
+    .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[db-url]")
+    .slice(0, 120)
+    .trim();
+
+  return jsonError(
+    500,
+    "INTERNAL_ERROR",
+    safeMsg ? `Lỗi máy chủ (${errCode}): ${safeMsg}` : `Lỗi máy chủ (${errCode})`,
+    { errCode }
+  );
 }

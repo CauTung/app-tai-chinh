@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CheckCircle2, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarClock, CheckCircle2, RefreshCw, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/client-api";
 import { formatVND, getTodayVN } from "@/lib/domain/date";
-import { ENTITY_LABELS, type BootstrapResponse, type EntityType, type PaymentMethod } from "@/lib/types";
+import { ENTITY_LABELS, type EntityType, type PaymentMethod } from "@/lib/types";
 
 interface RecurringItemDTO {
   id: number;
@@ -31,6 +31,7 @@ export default function TasksPage() {
   const [userDisplay, setUserDisplay] = useState("");
   const [recurring, setRecurring] = useState<RecurringItemDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Recurring confirm modal
   const [confirmItem, setConfirmItem] = useState<RecurringItemDTO | null>(null);
@@ -41,19 +42,22 @@ export default function TasksPage() {
   const [confirming, setConfirming] = useState(false);
 
   const loadAll = useCallback(async () => {
+    setLoadError(null);
     try {
       const rec = await apiFetch<{ items: RecurringItemDTO[] }>("/api/v1/recurring");
       setRecurring(rec.items);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không thể tải dữ liệu", "error");
+      const msg = err instanceof Error ? err.message : "Không thể tải dữ liệu";
+      setLoadError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   }, [showToast]);
 
   useEffect(() => {
-    apiFetch<BootstrapResponse>("/api/v1/bootstrap")
-      .then((b) => setUserDisplay(b.user.display_name))
+    apiFetch<{ user: { display_name: string } }>("/api/v1/auth/me")
+      .then((res) => setUserDisplay(res.user.display_name))
       .catch(() => undefined);
   }, []);
 
@@ -62,10 +66,15 @@ export default function TasksPage() {
     apiFetch<{ items: RecurringItemDTO[] }>("/api/v1/recurring")
       .then((rec) => {
         if (!active) return;
+        setLoadError(null);
         setRecurring(rec.items);
       })
       .catch((err) => {
-        if (active) showToast(err instanceof Error ? err.message : "Không thể tải dữ liệu", "error");
+        if (active) {
+          const msg = err instanceof Error ? err.message : "Không thể tải dữ liệu";
+          setLoadError(msg);
+          showToast(msg, "error");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -74,6 +83,29 @@ export default function TasksPage() {
       active = false;
     };
   }, [showToast]);
+
+  useEffect(() => {
+    if (!confirmItem) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !confirming) setConfirmItem(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmItem, confirming]);
+
+  const dueSummary = useMemo(() => {
+    const dueItems = recurring.filter((r) => r.status === "overdue" || r.status === "due_soon");
+    const dueExpenses = dueItems
+      .filter((r) => r.type === "expense")
+      .reduce((sum, r) => sum + r.amount, 0);
+    return {
+      count: dueItems.length,
+      overdueCount: dueItems.filter((r) => r.status === "overdue").length,
+      dueExpenses,
+    };
+  }, [recurring]);
+
+  const parsedConfirmAmount = Number(confirmAmount.replace(/\D/g, "")) || 0;
 
   function openConfirmRecurring(item: RecurringItemDTO) {
     setConfirmItem(item);
@@ -133,11 +165,42 @@ export default function TasksPage() {
             </div>
           </div>
 
+          {dueSummary.count > 0 ? (
+            <div className="mb-3 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <span>
+                {dueSummary.overdueCount > 0
+                  ? `${dueSummary.overdueCount} khoản quá hạn · `
+                  : ""}
+                {dueSummary.count} khoản cần xử lý
+              </span>
+              {dueSummary.dueExpenses > 0 ? (
+                <span className="font-mono font-bold text-rose-700">
+                  Chi: {formatVND(dueSummary.dueExpenses)}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
           {loading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100" />
               ))}
+            </div>
+          ) : loadError && recurring.length === 0 ? (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  void loadAll();
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 font-bold text-white"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Thử lại
+              </button>
             </div>
           ) : recurring.length === 0 ? (
             <p className="py-4 text-center text-xs text-slate-400">
@@ -212,8 +275,13 @@ export default function TasksPage() {
 
       {/* Confirm recurring modal */}
       {confirmItem ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center">
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !confirming) setConfirmItem(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Xác nhận khoản định kỳ</h3>
@@ -230,9 +298,14 @@ export default function TasksPage() {
 
             <form onSubmit={handleConfirmRecurring} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
-                  Số tiền thực tế (VNĐ)
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-600">
+                    Số tiền thực tế (VNĐ)
+                  </label>
+                  <span className="font-mono text-xs font-bold text-teal-700">
+                    {formatVND(parsedConfirmAmount)}
+                  </span>
+                </div>
                 <input
                   type="text"
                   inputMode="numeric"

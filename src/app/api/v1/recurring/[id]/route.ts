@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { recurringRules } from "@/db/schema";
-import { ApiError, handleApiError } from "@/lib/api-response";
+import { allocationRules, recurringRules } from "@/db/schema";
+import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 
 const patchRecurringSchema = z.object({
@@ -32,7 +32,7 @@ export async function PATCH(
       throw new ApiError(400, "INVALID_ID", "ID khoản định kỳ không hợp lệ");
     }
 
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = patchRecurringSchema.parse(body);
 
     const [existing] = await db
@@ -43,6 +43,23 @@ export async function PATCH(
 
     if (!existing) {
       throw new ApiError(404, "NOT_FOUND", "Không tìm thấy khoản định kỳ");
+    }
+
+    const nextEntity = parsed.entity ?? existing.entity;
+    const nextCategoryId = parsed.category_id ?? existing.categoryId;
+    if (nextEntity === "shared") {
+      const [rule] = await db
+        .select({ id: allocationRules.id })
+        .from(allocationRules)
+        .where(eq(allocationRules.categoryId, nextCategoryId))
+        .limit(1);
+      if (!rule) {
+        throw new ApiError(
+          400,
+          "ALLOCATION_RULE_MISSING",
+          "Danh mục này chưa có quy tắc chia tỷ lệ % cho giỏ Chung"
+        );
+      }
     }
 
     const [updated] = await db

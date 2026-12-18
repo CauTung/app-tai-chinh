@@ -17,14 +17,19 @@ export class ApiClientError extends Error {
 }
 
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-    credentials: "same-origin",
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiClientError(0, "NETWORK_ERROR", "Không có kết nối mạng hoặc máy chủ tạm gián đoạn");
+  }
 
   if (res.status === 401) {
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {

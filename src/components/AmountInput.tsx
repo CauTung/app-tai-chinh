@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { X } from "lucide-react";
 import { formatVND } from "@/lib/domain/date";
 
 export function computeActualAmount(rawDigits: string, multiplierEnabled: boolean): number {
@@ -71,6 +72,16 @@ export function AmountInput({
           placeholder={placeholder}
           className="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 outline-none placeholder:text-slate-300"
         />
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            aria-label="Xóa số tiền"
+            className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
         <span className="shrink-0 text-sm font-semibold text-slate-500">
           {multiplier ? "nghìn" : "đ"}
         </span>

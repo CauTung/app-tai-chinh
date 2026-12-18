@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { babysitterLogs, transactionAllocations, transactions } from "@/db/schema";
-import { ApiError, handleApiError } from "@/lib/api-response";
+import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { insertAllocations, resolveAndBuildAllocations } from "@/lib/services/transactions";
 
@@ -33,7 +33,7 @@ export async function PATCH(
       throw new ApiError(400, "INVALID_ID", "ID giao dịch không hợp lệ");
     }
 
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = patchTxnSchema.parse(body);
 
     const result = await db.transaction(async (tx) => {

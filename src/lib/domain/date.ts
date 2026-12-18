@@ -58,6 +58,10 @@ export function parseDateYMD(ymd: string): { year: number; month: number; day: n
   if (month < 1 || month > 12 || day < 1 || day > 31) {
     throw new Error(`Invalid date values: ${ymd}`);
   }
+  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day > maxDay) {
+    throw new Error(`Invalid calendar day for month: ${ymd}`);
+  }
   return { year, month, day };
 }
 

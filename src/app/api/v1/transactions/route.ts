@@ -1,9 +1,9 @@
-import { and, desc, eq, gte, isNull, lt, lte, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, lte, or, type SQL } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { categories, transactionAllocations, transactions, users } from "@/db/schema";
-import { ApiError, handleApiError } from "@/lib/api-response";
+import { ApiError, handleApiError, parseMonthParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import {
   formatISOOffsetVN,
@@ -34,14 +34,37 @@ export async function GET(request: Request) {
   try {
     await requireSession();
     const { searchParams } = new URL(request.url);
-    const month = searchParams.get("month") || getCurrentMonthVN();
+    const month = parseMonthParam(searchParams.get("month"), getCurrentMonthVN());
     const entity = searchParams.get("entity") || "all";
     const allocatedEntity = searchParams.get("allocated_entity");
     const type = searchParams.get("type") || "all";
+    const source = searchParams.get("source");
+    const txnDateParam = searchParams.get("txn_date");
     const limitParam = Number(searchParams.get("limit") || "30");
     const limit = Math.min(Math.max(Number.isFinite(limitParam) ? limitParam : 30, 1), 100);
     const cursorParam = searchParams.get("cursor");
-    const cursor = cursorParam ? Number(cursorParam) : null;
+
+    const buildCursorCondition = (raw: string | null): SQL | null => {
+      if (!raw) return null;
+      if (raw.includes("|")) {
+        const [cDate, cIdStr] = raw.split("|");
+        const cId = Number(cIdStr);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(cDate) && Number.isInteger(cId) && cId > 0) {
+          return (
+            or(
+              lt(transactions.txnDate, cDate),
+              and(eq(transactions.txnDate, cDate), lt(transactions.id, cId))
+            ) ?? null
+          );
+        }
+      }
+      const cId = Number(raw);
+      if (Number.isInteger(cId) && cId > 0) {
+        return lt(transactions.id, cId);
+      }
+      return null;
+    };
+    const cursorCond = buildCursorCondition(cursorParam);
 
     // Drill-down by allocated entity on P&L card (reads transaction_allocations)
     if (
@@ -58,8 +81,8 @@ export async function GET(request: Request) {
       if (type === "income" || type === "expense") {
         conditions.push(eq(transactions.type, type));
       }
-      if (cursor && Number.isFinite(cursor)) {
-        conditions.push(lt(transactions.id, cursor));
+      if (cursorCond) {
+        conditions.push(cursorCond);
       }
 
       const rows = await db
@@ -109,19 +132,22 @@ export async function GET(request: Request) {
         created_at: formatISOOffsetVN(r.createdAt),
       }));
 
+      const lastItem = items[items.length - 1];
       return NextResponse.json({
         items,
-        next_cursor: hasMore ? items[items.length - 1]?.id ?? null : null,
+        next_cursor: hasMore && lastItem ? `${lastItem.txn_date}|${lastItem.id}` : null,
       });
     }
 
     // Standard ledger query on transactions
     const { start, end } = getMonthDateRange(month);
-    const conditions: SQL[] = [
-      gte(transactions.txnDate, start),
-      lte(transactions.txnDate, end),
-      isNull(transactions.deletedAt),
-    ];
+    const conditions: SQL[] = [isNull(transactions.deletedAt)];
+
+    if (txnDateParam && /^\d{4}-\d{2}-\d{2}$/.test(txnDateParam)) {
+      conditions.push(eq(transactions.txnDate, txnDateParam));
+    } else {
+      conditions.push(gte(transactions.txnDate, start), lte(transactions.txnDate, end));
+    }
 
     if (entity === "shop1" || entity === "shop2" || entity === "family" || entity === "shared") {
       conditions.push(eq(transactions.entity, entity));
@@ -129,8 +155,17 @@ export async function GET(request: Request) {
     if (type === "income" || type === "expense" || type === "transfer") {
       conditions.push(eq(transactions.type, type));
     }
-    if (cursor && Number.isFinite(cursor)) {
-      conditions.push(lt(transactions.id, cursor));
+    if (
+      source === "web" ||
+      source === "shift_close" ||
+      source === "recurring" ||
+      source === "babysitter" ||
+      source === "bot"
+    ) {
+      conditions.push(eq(transactions.source, source));
+    }
+    if (cursorCond) {
+      conditions.push(cursorCond);
     }
 
     const rows = await db
@@ -154,7 +189,7 @@ export async function GET(request: Request) {
       .innerJoin(users, eq(transactions.userId, users.id))
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(and(...conditions))
-      .orderBy(desc(transactions.id))
+      .orderBy(desc(transactions.txnDate), desc(transactions.id))
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
@@ -175,9 +210,10 @@ export async function GET(request: Request) {
       created_at: formatISOOffsetVN(r.createdAt),
     }));
 
+    const lastItem = items[items.length - 1];
     return NextResponse.json({
       items,
-      next_cursor: hasMore ? items[items.length - 1]?.id ?? null : null,
+      next_cursor: hasMore && lastItem ? `${lastItem.txn_date}|${lastItem.id}` : null,
     });
   } catch (err) {
     return handleApiError(err);
@@ -187,7 +223,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const session = await requireSession();
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = createTxnSchema.parse(body);
 
     const txnDate = parsed.txn_date ?? getTodayVN();

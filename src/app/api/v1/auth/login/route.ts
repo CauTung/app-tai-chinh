@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { ApiError, handleApiError } from "@/lib/api-response";
+import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { setSessionCookie, signSession } from "@/lib/auth";
 
 const loginSchema = z.object({
@@ -14,7 +14,7 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const { username, password } = loginSchema.parse(body);
 
     const [user] = await db

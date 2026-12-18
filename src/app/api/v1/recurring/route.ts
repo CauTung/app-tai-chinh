@@ -2,8 +2,8 @@ import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { categories, recurringRules } from "@/db/schema";
-import { handleApiError } from "@/lib/api-response";
+import { allocationRules, categories, recurringRules } from "@/db/schema";
+import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getTodayVN, parseDateYMD } from "@/lib/domain/date";
 
@@ -92,8 +92,23 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     await requireSession();
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = createRecurringSchema.parse(body);
+
+    if (parsed.entity === "shared") {
+      const [rule] = await db
+        .select({ id: allocationRules.id })
+        .from(allocationRules)
+        .where(eq(allocationRules.categoryId, parsed.category_id))
+        .limit(1);
+      if (!rule) {
+        throw new ApiError(
+          400,
+          "ALLOCATION_RULE_MISSING",
+          "Danh mục này chưa có quy tắc chia tỷ lệ % cho giỏ Chung"
+        );
+      }
+    }
 
     const [created] = await db
       .insert(recurringRules)

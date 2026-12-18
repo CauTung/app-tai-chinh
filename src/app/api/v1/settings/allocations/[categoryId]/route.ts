@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { allocationRules, categories } from "@/db/schema";
-import { ApiError, handleApiError } from "@/lib/api-response";
+import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { formatISOOffsetVN } from "@/lib/domain/date";
 
@@ -29,7 +29,7 @@ export async function PUT(
       throw new ApiError(400, "INVALID_ID", "ID danh mục không hợp lệ");
     }
 
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = allocationSchema.parse(body);
 
     const [cat] = await db

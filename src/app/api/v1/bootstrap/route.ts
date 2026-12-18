@@ -6,9 +6,11 @@ import { handleApiError } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getRecentTodayTransactions } from "@/lib/queries/recent-today";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const session = await requireSession();
+    const { searchParams } = new URL(request.url);
+    const isLite = searchParams.get("lite") === "1";
 
     const [catRows, ruleRows, settingRows, recentToday] = await Promise.all([
       db
@@ -17,8 +19,8 @@ export async function GET() {
         .where(eq(categories.isActive, true))
         .orderBy(asc(categories.sortOrder), asc(categories.id)),
       db.select().from(allocationRules),
-      db.select().from(appSettings),
-      getRecentTodayTransactions(5),
+      isLite ? Promise.resolve([]) : db.select().from(appSettings),
+      isLite ? Promise.resolve([]) : getRecentTodayTransactions(5),
     ]);
 
     const ruleMap = new Map(

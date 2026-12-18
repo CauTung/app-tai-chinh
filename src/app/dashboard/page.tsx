@@ -5,15 +5,18 @@ import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Pencil,
+  RefreshCw,
   Wallet,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditTransactionSheet } from "@/components/EditTransactionSheet";
+import { TransactionLedgerSheet } from "@/components/TransactionLedgerSheet";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/client-api";
 import {
@@ -74,21 +77,30 @@ export default function DashboardPage() {
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [userDisplay, setUserDisplay] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [expenseTab, setExpenseTab] = useState<"family" | "shops" | "shop1" | "shop2">("family");
 
   const [drillEntity, setDrillEntity] = useState<AllocatedEntityType | null>(null);
+  const [drillType, setDrillType] = useState<"all" | "income" | "expense">("all");
   const [drillItems, setDrillItems] = useState<TransactionItemDTO[]>([]);
+  const [drillNextCursor, setDrillNextCursor] = useState<string | null>(null);
   const [drillLoading, setDrillLoading] = useState(false);
+  const [drillLoadingMore, setDrillLoadingMore] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [ledgerRefreshKey, setLedgerRefreshKey] = useState(0);
   const [editingTxn, setEditingTxn] = useState<TransactionItemDTO | null>(null);
 
   const loadDashboard = useCallback(
     async (targetMonth: string) => {
       setLoading(true);
+      setLoadError(null);
       try {
         const res = await apiFetch<DashboardData>(`/api/v1/dashboard?month=${targetMonth}`);
         setData(res);
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Không thể tải báo cáo", "error");
+        const msg = err instanceof Error ? err.message : "Không thể tải báo cáo";
+        setLoadError(msg);
+        showToast(msg, "error");
       } finally {
         setLoading(false);
       }
@@ -97,7 +109,7 @@ export default function DashboardPage() {
   );
 
   useEffect(() => {
-    apiFetch<BootstrapResponse>("/api/v1/bootstrap")
+    apiFetch<BootstrapResponse>("/api/v1/bootstrap?lite=1")
       .then((b) => {
         setUserDisplay(b.user.display_name);
         setCategories(b.categories);
@@ -105,14 +117,27 @@ export default function DashboardPage() {
       .catch(() => undefined);
   }, []);
 
+  function changeMonth(updater: string | ((prev: string) => string)) {
+    setLoading(true);
+    setLoadError(null);
+    setMonth(updater);
+  }
+
   useEffect(() => {
     let active = true;
     apiFetch<DashboardData>(`/api/v1/dashboard?month=${month}`)
       .then((res) => {
-        if (active) setData(res);
+        if (active) {
+          setLoadError(null);
+          setData(res);
+        }
       })
       .catch((err) => {
-        if (active) showToast(err instanceof Error ? err.message : "Không thể tải báo cáo", "error");
+        if (active) {
+          const msg = err instanceof Error ? err.message : "Không thể tải báo cáo";
+          setLoadError(msg);
+          showToast(msg, "error");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -122,18 +147,58 @@ export default function DashboardPage() {
     };
   }, [month, showToast]);
 
-  async function openDrillDown(entity: AllocatedEntityType) {
+  useEffect(() => {
+    if (!drillEntity) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !editingTxn) setDrillEntity(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drillEntity, editingTxn]);
+
+  const fetchDrillDown = useCallback(
+    async (
+      entity: AllocatedEntityType,
+      filterType: "all" | "income" | "expense",
+      cursor: string | null,
+      append: boolean
+    ) => {
+      if (append) setDrillLoadingMore(true);
+      else setDrillLoading(true);
+
+      try {
+        const params = new URLSearchParams({
+          month,
+          allocated_entity: entity,
+          type: filterType,
+          limit: "50",
+        });
+        if (cursor) params.set("cursor", cursor);
+        const res = await apiFetch<{ items: TransactionItemDTO[]; next_cursor: string | null }>(
+          `/api/v1/transactions?${params.toString()}`
+        );
+        setDrillItems((prev) => (append ? [...prev, ...res.items] : res.items));
+        setDrillNextCursor(res.next_cursor);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Không thể tải chi tiết", "error");
+      } finally {
+        setDrillLoading(false);
+        setDrillLoadingMore(false);
+      }
+    },
+    [month, showToast]
+  );
+
+  function openDrillDown(entity: AllocatedEntityType) {
     setDrillEntity(entity);
-    setDrillLoading(true);
-    try {
-      const res = await apiFetch<{ items: TransactionItemDTO[] }>(
-        `/api/v1/transactions?month=${month}&allocated_entity=${entity}&limit=50`
-      );
-      setDrillItems(res.items);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không thể tải chi tiết", "error");
-    } finally {
-      setDrillLoading(false);
+    setDrillType("all");
+    void fetchDrillDown(entity, "all", null, false);
+  }
+
+  function changeDrillType(nextType: "all" | "income" | "expense") {
+    setDrillType(nextType);
+    if (drillEntity) {
+      void fetchDrillDown(drillEntity, nextType, null, false);
     }
   }
 
@@ -146,10 +211,10 @@ export default function DashboardPage() {
     <AppShell title="Báo cáo Lỗ / Lãi" userDisplayName={userDisplay}>
       <div className="space-y-3.5">
         {/* Month selector */}
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-xs">
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
           <button
             type="button"
-            onClick={() => setMonth((m) => getPrevMonth(m))}
+            onClick={() => changeMonth((m) => getPrevMonth(m))}
             className="rounded-xl p-2 text-slate-600 hover:bg-slate-100"
             aria-label="Tháng trước"
           >
@@ -157,21 +222,33 @@ export default function DashboardPage() {
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-slate-900">
-              Tháng {monthNum}/{yearNum}
-            </span>
-            <input
-              type="month"
-              value={month}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-              className="w-8 cursor-pointer opacity-60"
-              aria-label="Chọn tháng bất kỳ"
-            />
+            <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 hover:bg-slate-100">
+              <Calendar className="h-4 w-4 text-teal-700" />
+              <span className="text-sm font-bold text-slate-900">
+                Tháng {monthNum}/{yearNum}
+              </span>
+              <input
+                type="month"
+                value={month}
+                onChange={(e) => e.target.value && changeMonth(e.target.value)}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                aria-label="Chọn tháng bất kỳ"
+              />
+            </label>
+            {month !== getCurrentMonthVN() ? (
+              <button
+                type="button"
+                onClick={() => changeMonth(getCurrentMonthVN())}
+                className="rounded-lg bg-teal-50 px-2 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-100"
+              >
+                Tháng này
+              </button>
+            ) : null}
           </div>
 
           <button
             type="button"
-            onClick={() => setMonth((m) => getNextMonth(m))}
+            onClick={() => changeMonth((m) => getNextMonth(m))}
             className="rounded-xl p-2 text-slate-600 hover:bg-slate-100"
             aria-label="Tháng sau"
           >
@@ -179,11 +256,23 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        {loading || !data ? (
+        {loading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
             ))}
+          </div>
+        ) : !data ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            <span>{loadError ?? "Không thể tải báo cáo"}</span>
+            <button
+              type="button"
+              onClick={() => void loadDashboard(month)}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Thử lại
+            </button>
           </div>
         ) : (
           <>
@@ -297,9 +386,18 @@ export default function DashboardPage() {
 
             {/* Block 3: Reserve fund & Actual cashflow */}
             <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                <Wallet className="h-4 w-4 text-teal-700" />
-                Dòng tiền thực trong tháng
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <Wallet className="h-4 w-4 text-teal-700" />
+                  Dòng tiền thực trong tháng
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLedgerOpen(true)}
+                  className="text-xs font-semibold text-teal-700 hover:underline"
+                >
+                  Xem sổ giao dịch →
+                </button>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -436,8 +534,13 @@ export default function DashboardPage() {
 
       {/* Drill-down drawer for P&L card */}
       {drillEntity ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center">
-          <div className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrillEntity(null);
+          }}
+        >
+          <div className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -461,6 +564,29 @@ export default function DashboardPage() {
               </button>
             </div>
 
+            <div className="mb-2.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+              {(
+                [
+                  { key: "all", label: "Tất cả" },
+                  { key: "expense", label: "Chi" },
+                  { key: "income", label: "Thu" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => changeDrillType(tab.key)}
+                  className={`rounded-lg py-1.5 text-xs font-bold ${
+                    drillType === tab.key
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
             <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
               {drillLoading ? (
                 <p className="py-8 text-center text-xs text-slate-400">Đang tải...</p>
@@ -469,58 +595,85 @@ export default function DashboardPage() {
                   Chưa có khoản phân bổ nào trong tháng.
                 </p>
               ) : (
-                drillItems.map((item) => (
-                  <button
-                    key={`${item.id}-${item.txn_date}`}
-                    type="button"
-                    onClick={() => setEditingTxn(item)}
-                    className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-slate-50"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                        <CategoryIcon name={item.category_icon} className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-bold text-slate-900">
-                          {item.category_name}
+                <>
+                  {drillItems.map((item) => (
+                    <button
+                      key={`${item.id}-${item.txn_date}`}
+                      type="button"
+                      onClick={() => setEditingTxn(item)}
+                      className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-slate-50"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                          <CategoryIcon name={item.category_icon} className="h-4 w-4" />
                         </div>
-                        <div className="text-[11px] text-slate-500">
-                          {item.txn_date} · {item.created_by}
-                          {item.pct_applied && item.pct_applied < 100
-                            ? ` · Chia ${item.pct_applied}%`
-                            : ""}
-                          {item.amortize_months > 1
-                            ? ` · Phân bổ ${item.amortize_months}T`
-                            : ""}
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold text-slate-900">
+                            {item.category_name}
+                          </div>
+                          <div className="truncate text-[11px] text-slate-500">
+                            {item.txn_date} · {item.created_by}
+                            {item.pct_applied && item.pct_applied < 100
+                              ? ` · Chia ${item.pct_applied}%`
+                              : ""}
+                            {item.amortize_months > 1
+                              ? ` · Phân bổ ${item.amortize_months}T`
+                              : ""}
+                            {item.note ? ` · ${item.note}` : ""}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span
-                        className={`font-mono text-xs font-bold ${
-                          item.type === "income" ? "text-teal-700" : "text-rose-600"
-                        }`}
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`font-mono text-xs font-bold ${
+                            item.type === "income" ? "text-teal-700" : "text-rose-600"
+                          }`}
+                        >
+                          {item.type === "income" ? "+" : "-"}
+                          {formatVND(item.allocated_amount ?? item.amount)}
+                        </span>
+                        <Pencil className="h-3.5 w-3.5 text-slate-300" />
+                      </div>
+                    </button>
+                  ))}
+
+                  {drillNextCursor ? (
+                    <div className="pt-3 text-center">
+                      <button
+                        type="button"
+                        disabled={drillLoadingMore}
+                        onClick={() =>
+                          void fetchDrillDown(drillEntity, drillType, drillNextCursor, true)
+                        }
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                       >
-                        {item.type === "income" ? "+" : "-"}
-                        {formatVND(item.allocated_amount ?? item.amount)}
-                      </span>
-                      <Pencil className="h-3.5 w-3.5 text-slate-300" />
+                        {drillLoadingMore ? "Đang tải thêm..." : "Xem thêm"}
+                      </button>
                     </div>
-                  </button>
-                ))
+                  ) : null}
+                </>
               )}
             </div>
           </div>
         </div>
       ) : null}
 
+      <TransactionLedgerSheet
+        open={ledgerOpen}
+        initialMonth={month}
+        refreshKey={ledgerRefreshKey}
+        onClose={() => setLedgerOpen(false)}
+        onSelectTransaction={(txn) => setEditingTxn(txn)}
+      />
+
       <EditTransactionSheet
         transaction={editingTxn}
         categories={categories}
         onClose={() => setEditingTxn(null)}
         onSaved={() => {
-          loadDashboard(month);
-          if (drillEntity) openDrillDown(drillEntity);
+          void loadDashboard(month);
+          if (drillEntity) void fetchDrillDown(drillEntity, drillType, null, false);
+          setLedgerRefreshKey((k) => k + 1);
         }}
       />
     </AppShell>

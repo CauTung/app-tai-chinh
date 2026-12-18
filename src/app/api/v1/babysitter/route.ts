@@ -2,7 +2,7 @@ import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { appSettings, babysitterLogs } from "@/db/schema";
-import { handleApiError } from "@/lib/api-response";
+import { handleApiError, parseMonthParam } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getCurrentMonthVN, getMonthDateRange } from "@/lib/domain/date";
 
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   try {
     await requireSession();
     const { searchParams } = new URL(request.url);
-    const month = searchParams.get("month") || getCurrentMonthVN();
+    const month = parseMonthParam(searchParams.get("month"), getCurrentMonthVN());
     const { start, end } = getMonthDateRange(month);
 
     const [monthLogs, allUnsettled, settingsRows] = await Promise.all([

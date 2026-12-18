@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { allocationRules, categories } from "@/db/schema";
-import { handleApiError } from "@/lib/api-response";
+import { handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 
 const createCategorySchema = z.object({
@@ -68,7 +68,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requireSession();
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = createCategorySchema.parse(body);
 
     const result = await db.transaction(async (tx) => {

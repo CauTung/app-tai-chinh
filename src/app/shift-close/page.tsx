@@ -1,17 +1,24 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, ChevronDown, ChevronUp, Pencil } from "lucide-react";
 import { AmountInput, computeActualAmount } from "@/components/AmountInput";
 import { AppShell } from "@/components/AppShell";
+import { EditTransactionSheet } from "@/components/EditTransactionSheet";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/client-api";
 import { formatVND, getTodayVN } from "@/lib/domain/date";
-import type { BootstrapResponse } from "@/lib/types";
+import {
+  ENTITY_LABELS,
+  type BootstrapResponse,
+  type CategoryDTO,
+  type TransactionItemDTO,
+} from "@/lib/types";
 
 export default function ShiftClosePage() {
   const { showToast } = useToast();
   const [userDisplay, setUserDisplay] = useState<string>("");
+  const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [entity, setEntity] = useState<"shop1" | "shop2">("shop1");
   const [txnDate, setTxnDate] = useState(() => getTodayVN());
 
@@ -25,16 +32,62 @@ export default function ShiftClosePage() {
   const [washDigits, setWashDigits] = useState("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [dayShifts, setDayShifts] = useState<TransactionItemDTO[]>([]);
+  const [loadingShifts, setLoadingShifts] = useState(true);
+  const [editingTxn, setEditingTxn] = useState<TransactionItemDTO | null>(null);
   const [lastResult, setLastResult] = useState<{
     total_revenue: number;
     created_transaction_ids: number[];
   } | null>(null);
 
   useEffect(() => {
-    apiFetch<BootstrapResponse>("/api/v1/bootstrap")
-      .then((res) => setUserDisplay(res.user.display_name))
+    apiFetch<BootstrapResponse>("/api/v1/bootstrap?lite=1")
+      .then((res) => {
+        setUserDisplay(res.user.display_name);
+        setCategories(res.categories);
+      })
       .catch(() => undefined);
   }, []);
+
+  const loadDayShifts = useCallback(async (targetDate: string) => {
+    try {
+      const res = await apiFetch<{ items: TransactionItemDTO[] }>(
+        `/api/v1/transactions?source=shift_close&txn_date=${targetDate}&limit=20`
+      );
+      setDayShifts(res.items);
+    } catch {
+      setDayShifts([]);
+    } finally {
+      setLoadingShifts(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ items: TransactionItemDTO[] }>(
+      `/api/v1/transactions?source=shift_close&txn_date=${txnDate}&limit=20`
+    )
+      .then((res) => {
+        if (active) setDayShifts(res.items);
+      })
+      .catch(() => {
+        if (active) setDayShifts([]);
+      })
+      .finally(() => {
+        if (active) setLoadingShifts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [txnDate]);
+
+  const selectedShopClosedTotal = useMemo(
+    () =>
+      dayShifts
+        .filter((s) => s.entity === entity)
+        .reduce((sum, s) => sum + s.amount, 0),
+    [dayShifts, entity]
+  );
 
   const cashAmount = computeActualAmount(cashDigits, multiplier);
   const bankAmount = computeActualAmount(bankDigits, multiplier);
@@ -79,6 +132,7 @@ export default function ShiftClosePage() {
       setWashDigits("");
       setNote("");
       showToast(`Đã chốt ca ${entity === "shop1" ? "Tiệm 1" : "Tiệm 2"}: ${formatVND(res.total_revenue)}`);
+      void loadDayShifts(txnDate);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Chốt ca thất bại", "error");
     } finally {
@@ -118,10 +172,21 @@ export default function ShiftClosePage() {
             <input
               type="date"
               value={txnDate}
-              onChange={(e) => setTxnDate(e.target.value)}
+              onChange={(e) => {
+                setLoadingShifts(true);
+                setTxnDate(e.target.value);
+              }}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
             />
           </div>
+
+          {selectedShopClosedTotal > 0 ? (
+            <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {entity === "shop1" ? "Tiệm 1" : "Tiệm 2"} đã chốt{" "}
+              <span className="font-mono font-bold">{formatVND(selectedShopClosedTotal)}</span>{" "}
+              trong ngày {txnDate} (kiểm tra danh sách bên dưới trước khi chốt thêm).
+            </div>
+          ) : null}
         </div>
 
         {/* Cash & Bank inputs */}
@@ -186,17 +251,26 @@ export default function ShiftClosePage() {
                 ))}
               </div>
               {breakdownTotal > 0 ? (
-                <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                  <span className="text-slate-500">Tổng ước lượng mảng:</span>
-                  <span
-                    className={`font-semibold ${
-                      totalRevenue > 0 && Math.abs(breakdownTotal - totalRevenue) > 50000
-                        ? "text-amber-600"
-                        : "text-slate-700"
-                    }`}
-                  >
-                    {formatVND(breakdownTotal)}
-                  </span>
+                <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Tổng ước lượng mảng:</span>
+                    <span
+                      className={`font-semibold ${
+                        totalRevenue > 0 && Math.abs(breakdownTotal - totalRevenue) > 50000
+                          ? "text-amber-600"
+                          : "text-slate-700"
+                      }`}
+                    >
+                      {formatVND(breakdownTotal)}
+                    </span>
+                  </div>
+                  {totalRevenue > 0 && Math.abs(breakdownTotal - totalRevenue) > 50000 ? (
+                    <div className="mt-1 text-[11px] text-amber-700">
+                      {breakdownTotal < totalRevenue
+                        ? `Còn thiếu ${formatVND(totalRevenue - breakdownTotal)} so với tổng doanh thu ca`
+                        : `Vượt ${formatVND(breakdownTotal - totalRevenue)} so với tổng doanh thu ca`}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -236,7 +310,60 @@ export default function ShiftClosePage() {
             </div>
           </div>
         ) : null}
+
+        {/* Shifts already closed on selected date */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              Đã chốt ngày {txnDate}
+            </h2>
+            <span className="text-[11px] text-slate-400">Chạm để sửa / xóa</span>
+          </div>
+
+          {loadingShifts ? (
+            <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+          ) : dayShifts.length === 0 ? (
+            <p className="py-3 text-center text-xs text-slate-400">
+              Chưa có ca nào được chốt trong ngày này.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {dayShifts.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setEditingTxn(s)}
+                  className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-slate-50"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900">
+                      {ENTITY_LABELS[s.entity]} ·{" "}
+                      {s.payment_method === "cash" ? "Tiền mặt" : "Chuyển khoản"}
+                    </div>
+                    <div className="truncate text-[11px] text-slate-500">
+                      {s.created_by}
+                      {s.note ? ` · ${s.note}` : ""}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="font-mono text-xs font-bold text-teal-700">
+                      +{formatVND(s.amount)}
+                    </span>
+                    <Pencil className="h-3.5 w-3.5 text-slate-300" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       </form>
+
+      <EditTransactionSheet
+        transaction={editingTxn}
+        categories={categories}
+        onClose={() => setEditingTxn(null)}
+        onSaved={() => void loadDayShifts(txnDate)}
+      />
     </AppShell>
   );
 }

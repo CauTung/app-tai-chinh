@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/client-api";
 import { formatVND } from "@/lib/domain/date";
@@ -35,16 +35,64 @@ function EditTransactionForm({
   const [amortizeMonths, setAmortizeMonths] = useState(transaction.amortize_months);
   const [note, setNote] = useState(transaction.note ?? "");
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const filteredCategories = categories.filter(
-    (c) => type !== "transfer" && c.type === type
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [saving, onClose]);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const timer = setTimeout(() => setConfirmDelete(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmDelete]);
+
+  const filteredCategories = useMemo(
+    () => categories.filter((c) => type !== "transfer" && c.type === type && (c.is_active !== false || c.id === categoryId)),
+    [categories, type, categoryId]
   );
+
+  const selectedCategory = useMemo(
+    () => categories.find((c) => c.id === categoryId) ?? null,
+    [categories, categoryId]
+  );
+
+  const parsedAmount = Number(amountStr.replace(/\D/g, "")) || 0;
+
+  function handleTypeChange(nextType: TransactionType) {
+    setType(nextType);
+    if (nextType === "transfer") {
+      setCategoryId("");
+      setAmortizeMonths(1);
+      if (entity === "shared") setEntity("family");
+      return;
+    }
+    const candidates = categories.filter((c) => c.type === nextType && c.is_active !== false);
+    const currentValid = candidates.some((c) => c.id === categoryId);
+    if (!currentValid) {
+      const first = candidates[0];
+      if (first) {
+        setCategoryId(first.id);
+        setEntity(first.default_entity);
+      } else {
+        setCategoryId("");
+        if (entity === "shared") setEntity("family");
+      }
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const amount = Number(amountStr.replace(/\D/g, ""));
-    if (!Number.isInteger(amount) || amount <= 0) {
+    if (!Number.isInteger(parsedAmount) || parsedAmount <= 0) {
       showToast("Số tiền phải lớn hơn 0", "error");
+      return;
+    }
+    if (type !== "transfer" && (!categoryId || !Number.isInteger(Number(categoryId)))) {
+      showToast("Vui lòng chọn danh mục", "error");
       return;
     }
 
@@ -57,7 +105,7 @@ function EditTransactionForm({
           type,
           entity,
           category_id: type === "transfer" ? null : Number(categoryId),
-          amount,
+          amount: parsedAmount,
           payment_method: paymentMethod,
           amortize_months: type === "transfer" ? 1 : amortizeMonths,
           note: note.trim() || null,
@@ -74,7 +122,8 @@ function EditTransactionForm({
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Xóa giao dịch "${transaction.category_name}" (${formatVND(transaction.amount)})?`)) {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
       return;
     }
     setSaving(true);
@@ -90,9 +139,22 @@ function EditTransactionForm({
     }
   }
 
+  const amortizeOptions = useMemo(() => {
+    const base = [1, 2, 3, 6];
+    if (amortizeMonths > 1 && !base.includes(amortizeMonths)) {
+      return [...base, amortizeMonths].sort((a, b) => a - b);
+    }
+    return base;
+  }, [amortizeMonths]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center">
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-base font-bold text-slate-900">Sửa giao dịch</h3>
@@ -111,9 +173,14 @@ function EditTransactionForm({
 
         <form onSubmit={handleSave} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Số tiền nguyên (VNĐ)
-            </label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-600">
+                Số tiền nguyên (VNĐ)
+              </label>
+              <span className="font-mono text-xs font-bold text-teal-700">
+                {formatVND(parsedAmount)}
+              </span>
+            </div>
             <input
               type="text"
               inputMode="numeric"
@@ -138,7 +205,7 @@ function EditTransactionForm({
               <label className="mb-1 block text-xs font-semibold text-slate-600">Loại</label>
               <select
                 value={type}
-                onChange={(e) => setType(e.target.value as TransactionType)}
+                onChange={(e) => handleTypeChange(e.target.value as TransactionType)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
               >
                 <option value="expense">Chi</option>
@@ -154,10 +221,12 @@ function EditTransactionForm({
               <select
                 value={categoryId}
                 onChange={(e) => {
-                  const nextId = Number(e.target.value);
+                  const nextId = e.target.value ? Number(e.target.value) : "";
                   setCategoryId(nextId);
-                  const found = categories.find((c) => c.id === nextId);
-                  if (found) setEntity(found.default_entity);
+                  if (typeof nextId === "number") {
+                    const found = categories.find((c) => c.id === nextId);
+                    if (found) setEntity(found.default_entity);
+                  }
                 }}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
               >
@@ -180,7 +249,11 @@ function EditTransactionForm({
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
               >
                 {(Object.keys(ENTITY_LABELS) as EntityType[]).map((key) => (
-                  <option key={key} value={key}>
+                  <option
+                    key={key}
+                    value={key}
+                    disabled={key === "shared" && (type === "transfer" || !selectedCategory?.allocation_rule)}
+                  >
                     {ENTITY_LABELS[key]}
                   </option>
                 ))}
@@ -206,7 +279,7 @@ function EditTransactionForm({
                 Chia đều cho số tháng (1–24)
               </label>
               <div className="flex gap-2">
-                {[1, 2, 3, 6].map((m) => (
+                {amortizeOptions.map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -240,10 +313,14 @@ function EditTransactionForm({
               type="button"
               disabled={saving}
               onClick={handleDelete}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 hover:bg-rose-100 disabled:opacity-60"
+              className={`flex items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-sm font-semibold disabled:opacity-60 ${
+                confirmDelete
+                  ? "border-rose-600 bg-rose-600 text-white hover:bg-rose-700"
+                  : "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+              }`}
             >
               <Trash2 className="h-4 w-4" />
-              Xóa
+              {confirmDelete ? "Xác nhận xóa?" : "Xóa"}
             </button>
             <button
               type="submit"

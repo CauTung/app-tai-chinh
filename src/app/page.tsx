@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Pencil, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import { AmountInput, computeActualAmount } from "@/components/AmountInput";
 import { AppShell } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -10,6 +10,7 @@ import {
   type DuplicateExistingInfo,
 } from "@/components/DuplicateDialog";
 import { EditTransactionSheet } from "@/components/EditTransactionSheet";
+import { TransactionLedgerSheet } from "@/components/TransactionLedgerSheet";
 import { useToast } from "@/components/ToastProvider";
 import { ApiClientError, apiFetch } from "@/lib/client-api";
 import { formatVND, getTodayVN } from "@/lib/domain/date";
@@ -28,6 +29,7 @@ export default function QuickEntryPage() {
   const { showToast } = useToast();
   const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [type, setType] = useState<TransactionType>("expense");
   const [rawDigits, setRawDigits] = useState("");
@@ -50,8 +52,11 @@ export default function QuickEntryPage() {
   }>({ open: false, message: "", existing: null });
 
   const [editingTxn, setEditingTxn] = useState<TransactionItemDTO | null>(null);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [ledgerRefreshKey, setLedgerRefreshKey] = useState(0);
 
   const loadBootstrap = useCallback(async () => {
+    setLoadError(null);
     try {
       const data = await apiFetch<BootstrapResponse>("/api/v1/bootstrap");
       setBootstrap(data);
@@ -67,7 +72,9 @@ export default function QuickEntryPage() {
         return null;
       });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không thể tải dữ liệu", "error");
+      const msg = err instanceof Error ? err.message : "Không thể tải dữ liệu";
+      setLoadError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -78,6 +85,7 @@ export default function QuickEntryPage() {
     apiFetch<BootstrapResponse>("/api/v1/bootstrap")
       .then((data) => {
         if (!active) return;
+        setLoadError(null);
         setBootstrap(data);
         setSelectedCategoryId((prev) => {
           if (prev !== null) return prev;
@@ -92,7 +100,9 @@ export default function QuickEntryPage() {
       })
       .catch((err) => {
         if (!active) return;
-        showToast(err instanceof Error ? err.message : "Không thể tải dữ liệu", "error");
+        const msg = err instanceof Error ? err.message : "Không thể tải dữ liệu";
+        setLoadError(msg);
+        showToast(msg, "error");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -209,9 +219,29 @@ export default function QuickEntryPage() {
     return `${ENTITY_LABELS[entity]}${amortizeMonths > 1 ? ` · Chia ${amortizeMonths} tháng` : ""}`;
   }, [type, entity, selectedCategory, amortizeMonths]);
 
+  const todayVN = getTodayVN();
+  const hasCustomAdvanced = txnDate !== todayVN || amortizeMonths > 1 || Boolean(note.trim());
+
   return (
     <AppShell title="Nhập nhanh" userDisplayName={bootstrap?.user.display_name}>
       <div className="space-y-3.5">
+        {loadError && !bootstrap ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-800">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadBootstrap();
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 font-bold text-white"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Thử lại
+            </button>
+          </div>
+        ) : null}
+
         {/* Type switcher */}
         <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/70 p-1">
           {[
@@ -321,7 +351,7 @@ export default function QuickEntryPage() {
                           : "bg-white text-slate-700 border border-teal-200"
                       }`}
                     >
-                      {ENTITY_LABELS[shopKey]}
+                      {shopKey === "shop1" ? "Tiệm 1 (Tại nhà)" : ENTITY_LABELS[shopKey]}
                     </button>
                   ))}
                 </div>
@@ -366,10 +396,33 @@ export default function QuickEntryPage() {
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="mt-2.5 flex w-full items-center justify-between rounded-xl px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
+            className="mt-2.5 flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
           >
-            <span>Tùy chọn thêm (ngày, chia tháng, ghi chú, đổi giỏ)</span>
-            {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            <div className="flex flex-wrap items-center gap-1.5 text-left">
+              <span>Tùy chọn thêm</span>
+              {hasCustomAdvanced ? (
+                <>
+                  {txnDate !== todayVN ? (
+                    <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                      Ngày {txnDate.slice(8, 10)}/{txnDate.slice(5, 7)}
+                    </span>
+                  ) : null}
+                  {amortizeMonths > 1 ? (
+                    <span className="rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                      Chia {amortizeMonths}T
+                    </span>
+                  ) : null}
+                  {note.trim() ? (
+                    <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                      Có ghi chú
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span className="font-normal text-slate-400">(ngày, chia tháng, ghi chú, đổi giỏ)</span>
+              )}
+            </div>
+            {showAdvanced ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
           </button>
 
           {showAdvanced ? (
@@ -468,7 +521,13 @@ export default function QuickEntryPage() {
             <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
               5 giao dịch gần nhất hôm nay
             </h2>
-            <span className="text-[11px] text-slate-400">Chạm để sửa / xóa</span>
+            <button
+              type="button"
+              onClick={() => setLedgerOpen(true)}
+              className="text-xs font-semibold text-teal-700 hover:underline"
+            >
+              Xem sổ tháng →
+            </button>
           </div>
 
           {!bootstrap || bootstrap.recent_today.length === 0 ? (
@@ -541,11 +600,21 @@ export default function QuickEntryPage() {
         onConfirmForce={() => submitTransaction(true)}
       />
 
+      <TransactionLedgerSheet
+        open={ledgerOpen}
+        refreshKey={ledgerRefreshKey}
+        onClose={() => setLedgerOpen(false)}
+        onSelectTransaction={(txn) => setEditingTxn(txn)}
+      />
+
       <EditTransactionSheet
         transaction={editingTxn}
         categories={bootstrap?.categories ?? []}
         onClose={() => setEditingTxn(null)}
-        onSaved={loadBootstrap}
+        onSaved={() => {
+          void loadBootstrap();
+          setLedgerRefreshKey((k) => k + 1);
+        }}
       />
     </AppShell>
   );

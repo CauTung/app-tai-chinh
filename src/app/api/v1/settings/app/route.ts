@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { appSettings } from "@/db/schema";
-import { handleApiError } from "@/lib/api-response";
+import { handleApiError, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 
 const updateAppSettingsSchema = z.object({
@@ -13,7 +13,7 @@ const updateAppSettingsSchema = z.object({
 export async function PATCH(request: Request) {
   try {
     await requireSession();
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = updateAppSettingsSchema.parse(body);
 
     const updates: Array<{ key: string; value: string }> = [];

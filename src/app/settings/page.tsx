@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { EyeOff, Plus, Save, SlidersHorizontal, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Eye, EyeOff, Pencil, Plus, RefreshCw, Save, SlidersHorizontal, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { AVAILABLE_ICON_OPTIONS, CategoryIcon } from "@/components/CategoryIcon";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/client-api";
 import { formatVND, getTodayVN } from "@/lib/domain/date";
-import { ENTITY_LABELS, type BootstrapResponse, type CategoryDTO, type EntityType } from "@/lib/types";
+import { ENTITY_LABELS, type CategoryDTO, type EntityType, type PaymentMethod } from "@/lib/types";
 
 interface RecurringRuleDTO {
   id: number;
@@ -34,6 +34,7 @@ export default function SettingsPage() {
   >({});
   const [recurring, setRecurring] = useState<RecurringRuleDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | number | null>(null);
 
   // Add/Edit Category modal
@@ -46,12 +47,14 @@ export default function SettingsPage() {
   const [catAskShop, setCatAskShop] = useState(false);
   const [catAmortize, setCatAmortize] = useState("1");
 
-  // Add Recurring modal
+  // Add/Edit Recurring modal
   const [recModalOpen, setRecModalOpen] = useState(false);
+  const [editingRec, setEditingRec] = useState<RecurringRuleDTO | null>(null);
   const [recName, setRecName] = useState("");
   const [recType, setRecType] = useState<"income" | "expense">("expense");
   const [recCatId, setRecCatId] = useState<number | "">("");
   const [recEntity, setRecEntity] = useState<EntityType>("family");
+  const [recPaymentMethod, setRecPaymentMethod] = useState<PaymentMethod>("bank");
   const [recAmount, setRecAmount] = useState("");
   const [recInterval, setRecInterval] = useState("1");
   const [recAmortize, setRecAmortize] = useState("1");
@@ -59,13 +62,14 @@ export default function SettingsPage() {
   const [recDue, setRecDue] = useState(() => getTodayVN());
 
   const loadSettings = useCallback(async () => {
+    setLoadError(null);
     try {
-      const [boot, catRes, recRes] = await Promise.all([
-        apiFetch<BootstrapResponse>("/api/v1/bootstrap"),
+      const [meRes, catRes, recRes] = await Promise.all([
+        apiFetch<{ user: { display_name: string } }>("/api/v1/auth/me"),
         apiFetch<{ categories: CategoryDTO[] }>("/api/v1/settings/categories"),
         apiFetch<{ items: RecurringRuleDTO[] }>("/api/v1/recurring?include_inactive=true"),
       ]);
-      setUserDisplay(boot.user.display_name);
+      setUserDisplay(meRes.user.display_name);
       setCategories(catRes.categories);
       setRecurring(recRes.items);
 
@@ -78,7 +82,9 @@ export default function SettingsPage() {
       }
       setAllocDrafts(drafts);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không thể tải cài đặt", "error");
+      const msg = err instanceof Error ? err.message : "Không thể tải cài đặt";
+      setLoadError(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -87,13 +93,14 @@ export default function SettingsPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      apiFetch<BootstrapResponse>("/api/v1/bootstrap"),
+      apiFetch<{ user: { display_name: string } }>("/api/v1/auth/me"),
       apiFetch<{ categories: CategoryDTO[] }>("/api/v1/settings/categories"),
       apiFetch<{ items: RecurringRuleDTO[] }>("/api/v1/recurring?include_inactive=true"),
     ])
-      .then(([boot, catRes, recRes]) => {
+      .then(([meRes, catRes, recRes]) => {
         if (!active) return;
-        setUserDisplay(boot.user.display_name);
+        setLoadError(null);
+        setUserDisplay(meRes.user.display_name);
         setCategories(catRes.categories);
         setRecurring(recRes.items);
 
@@ -107,7 +114,11 @@ export default function SettingsPage() {
         setAllocDrafts(drafts);
       })
       .catch((err) => {
-        if (active) showToast(err instanceof Error ? err.message : "Không thể tải cài đặt", "error");
+        if (active) {
+          const msg = err instanceof Error ? err.message : "Không thể tải cài đặt";
+          setLoadError(msg);
+          showToast(msg, "error");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -116,6 +127,18 @@ export default function SettingsPage() {
       active = false;
     };
   }, [showToast]);
+
+  useEffect(() => {
+    if (!catModalOpen && !recModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !savingId) {
+        setCatModalOpen(false);
+        setRecModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [catModalOpen, recModalOpen, savingId]);
 
   function updateShop1Pct(catId: number, nextShop1: number) {
     setAllocDrafts((prev) => {
@@ -157,6 +180,9 @@ export default function SettingsPage() {
         method: "PUT",
         body: JSON.stringify(draft),
       });
+      setCategories((prev) =>
+        prev.map((c) => (c.id === catId ? { ...c, allocation_rule: { ...draft } } : c))
+      );
       showToast("Đã cập nhật tỷ lệ phân bổ (áp dụng cho giao dịch mới)");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Lưu thất bại", "error");
@@ -243,6 +269,54 @@ export default function SettingsPage() {
     }
   }
 
+  function openNewRecurring() {
+    setEditingRec(null);
+    const defaultType: "income" | "expense" = "expense";
+    const first = categories.find((c) => c.type === defaultType && c.is_active !== false);
+    setRecName("");
+    setRecType(defaultType);
+    setRecCatId(first?.id ?? "");
+    setRecEntity(first?.default_entity ?? "family");
+    setRecPaymentMethod("bank");
+    setRecAmount("");
+    setRecInterval("1");
+    setRecAmortize(String(first?.default_amortize_months ?? 1));
+    setRecDay("5");
+    setRecDue(getTodayVN());
+    setRecModalOpen(true);
+  }
+
+  function openEditRecurring(rule: RecurringRuleDTO) {
+    setEditingRec(rule);
+    setRecName(rule.name);
+    setRecType(rule.type);
+    setRecCatId(rule.category_id);
+    setRecEntity(rule.entity);
+    setRecPaymentMethod(rule.payment_method);
+    setRecAmount(String(rule.amount));
+    setRecInterval(String(rule.interval_months));
+    setRecAmortize(String(rule.amortize_months));
+    setRecDay(String(rule.day_of_month));
+    setRecDue(rule.next_due_date);
+    setRecModalOpen(true);
+  }
+
+  function handleRecTypeChange(nextType: "income" | "expense") {
+    setRecType(nextType);
+    const list = categories.filter((c) => c.type === nextType && c.is_active !== false);
+    const currentValid = list.some((c) => c.id === recCatId);
+    if (!currentValid) {
+      const first = list[0];
+      if (first) {
+        setRecCatId(first.id);
+        setRecEntity(first.default_entity);
+      } else {
+        setRecCatId("");
+        if (recEntity === "shared") setRecEntity("family");
+      }
+    }
+  }
+
   async function submitRecurring(e: React.FormEvent) {
     e.preventDefault();
     const amount = Number(recAmount.replace(/\D/g, ""));
@@ -251,29 +325,39 @@ export default function SettingsPage() {
       return;
     }
     setSavingId("rec-modal");
+    const payload = {
+      name: recName.trim(),
+      type: recType,
+      entity: recEntity,
+      category_id: Number(recCatId),
+      amount,
+      payment_method: recPaymentMethod,
+      interval_months: Math.min(24, Math.max(1, Number(recInterval) || 1)),
+      amortize_months: Math.min(24, Math.max(1, Number(recAmortize) || 1)),
+      day_of_month: Math.min(28, Math.max(1, Number(recDay) || 1)),
+      next_due_date: recDue,
+    };
     try {
-      await apiFetch("/api/v1/recurring", {
-        method: "POST",
-        body: JSON.stringify({
-          name: recName.trim(),
-          type: recType,
-          entity: recEntity,
-          category_id: Number(recCatId),
-          amount,
-          payment_method: "bank",
-          interval_months: Number(recInterval) || 1,
-          amortize_months: Number(recAmortize) || 1,
-          day_of_month: Math.min(28, Math.max(1, Number(recDay) || 1)),
-          next_due_date: recDue,
-        }),
-      });
+      if (editingRec) {
+        await apiFetch(`/api/v1/recurring/${editingRec.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        showToast("Đã cập nhật khoản định kỳ");
+      } else {
+        await apiFetch("/api/v1/recurring", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        showToast("Đã thêm khoản định kỳ");
+      }
       setRecModalOpen(false);
+      setEditingRec(null);
       setRecName("");
       setRecAmount("");
-      showToast("Đã thêm khoản định kỳ");
       await loadSettings();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Thêm khoản định kỳ thất bại", "error");
+      showToast(err instanceof Error ? err.message : "Lưu khoản định kỳ thất bại", "error");
     } finally {
       setSavingId(null);
     }
@@ -296,9 +380,31 @@ export default function SettingsPage() {
     (c) => c.default_entity === "shared" && c.is_active !== false
   );
 
+  const selectedRecCategory = useMemo(
+    () => categories.find((c) => c.id === recCatId) ?? null,
+    [categories, recCatId]
+  );
+  const parsedRecAmount = Number(recAmount.replace(/\D/g, "")) || 0;
+
   return (
     <AppShell title="Cài đặt hệ thống" userDisplayName={userDisplay}>
       <div className="space-y-4">
+        {loadError && categories.length === 0 ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadSettings();
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Thử lại
+            </button>
+          </div>
+        ) : null}
         {/* 1. Shared allocation rules */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="mb-3 flex items-center gap-2">
@@ -316,11 +422,16 @@ export default function SettingsPage() {
           ) : (
             <div className="space-y-3">
               {sharedCategories.map((cat) => {
-                const draft = allocDrafts[cat.id] ?? {
+                const savedRule = cat.allocation_rule ?? {
                   shop1_pct: 50,
                   shop2_pct: 0,
                   family_pct: 50,
                 };
+                const draft = allocDrafts[cat.id] ?? savedRule;
+                const isDirty =
+                  draft.shop1_pct !== savedRule.shop1_pct ||
+                  draft.shop2_pct !== savedRule.shop2_pct ||
+                  draft.family_pct !== savedRule.family_pct;
                 return (
                   <div
                     key={cat.id}
@@ -332,10 +443,12 @@ export default function SettingsPage() {
                         type="button"
                         disabled={savingId === `alloc-${cat.id}`}
                         onClick={() => saveAllocation(cat.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-60 ${
+                          isDirty ? "bg-amber-600 hover:bg-amber-700" : "bg-teal-700 hover:bg-teal-800"
+                        }`}
                       >
                         <Save className="h-3 w-3" />
-                        Lưu
+                        {isDirty ? "Lưu thay đổi" : "Lưu"}
                       </button>
                     </div>
 
@@ -432,7 +545,11 @@ export default function SettingsPage() {
                   title={cat.is_active === false ? "Hiện lại" : "Ẩn danh mục"}
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
-                  <EyeOff className="h-4 w-4" />
+                  {cat.is_active === false ? (
+                    <Eye className="h-4 w-4" />
+                  ) : (
+                    <EyeOff className="h-4 w-4" />
+                  )}
                 </button>
               </div>
             ))}
@@ -445,11 +562,7 @@ export default function SettingsPage() {
             <h2 className="text-sm font-bold text-slate-900">Quản lý khoản định kỳ</h2>
             <button
               type="button"
-              onClick={() => {
-                const first = categories[0];
-                setRecCatId(first?.id ?? "");
-                setRecModalOpen(true);
-              }}
+              onClick={openNewRecurring}
               className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white"
             >
               <Plus className="h-3.5 w-3.5" /> Thêm
@@ -460,20 +573,29 @@ export default function SettingsPage() {
             {recurring.map((r) => (
               <div
                 key={r.id}
-                className={`flex items-center justify-between py-2.5 text-xs ${
+                className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
                   !r.is_active ? "opacity-45" : ""
                 }`}
               >
-                <div>
-                  <div className="font-bold text-slate-900">{r.name}</div>
-                  <div className="text-[11px] text-slate-500">
-                    {formatVND(r.amount)} · {r.interval_months}T/lần · Kỳ tới {r.next_due_date}
+                <button
+                  type="button"
+                  onClick={() => openEditRecurring(r)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                      <span className="truncate">{r.name}</span>
+                      <Pencil className="h-3 w-3 shrink-0 text-slate-300" />
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {formatVND(r.amount)} · {r.interval_months}T/lần · Kỳ tới {r.next_due_date}
+                    </div>
                   </div>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => toggleRecurringActive(r)}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                  className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
                 >
                   {r.is_active ? "Tắt" : "Bật"}
                 </button>
@@ -485,8 +607,13 @@ export default function SettingsPage() {
 
       {/* Category Modal */}
       {catModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center">
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingId) setCatModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 {editingCat ? "Sửa danh mục" : "Thêm danh mục mới"}
@@ -596,12 +723,19 @@ export default function SettingsPage() {
         </div>
       ) : null}
 
-      {/* Add Recurring Modal */}
+      {/* Add / Edit Recurring Modal */}
       {recModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center">
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingId) setRecModalOpen(false);
+          }}
+        >
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Thêm khoản định kỳ</h3>
+              <h3 className="text-base font-bold text-slate-900">
+                {editingRec ? "Sửa khoản định kỳ" : "Thêm khoản định kỳ"}
+              </h3>
               <button
                 type="button"
                 onClick={() => setRecModalOpen(false)}
@@ -627,7 +761,7 @@ export default function SettingsPage() {
                   <label className="mb-1 block text-xs font-semibold text-slate-600">Loại</label>
                   <select
                     value={recType}
-                    onChange={(e) => setRecType(e.target.value as "income" | "expense")}
+                    onChange={(e) => handleRecTypeChange(e.target.value as "income" | "expense")}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
                   >
                     <option value="expense">Chi</option>
@@ -642,7 +776,11 @@ export default function SettingsPage() {
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
                   >
                     {(Object.keys(ENTITY_LABELS) as EntityType[]).map((k) => (
-                      <option key={k} value={k}>
+                      <option
+                        key={k}
+                        value={k}
+                        disabled={k === "shared" && !selectedRecCategory?.allocation_rule}
+                      >
                         {ENTITY_LABELS[k]}
                       </option>
                     ))}
@@ -650,27 +788,57 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục</label>
-                <select
-                  value={recCatId}
-                  onChange={(e) => setRecCatId(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
-                >
-                  {categories
-                    .filter((c) => c.type === recType && c.is_active !== false)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục</label>
+                  <select
+                    value={recCatId}
+                    onChange={(e) => {
+                      const nextId = e.target.value ? Number(e.target.value) : "";
+                      setRecCatId(nextId);
+                      if (typeof nextId === "number") {
+                        const found = categories.find((c) => c.id === nextId);
+                        if (found) {
+                          setRecEntity(found.default_entity);
+                        }
+                      }
+                    }}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                  >
+                    {categories
+                      .filter(
+                        (c) =>
+                          c.type === recType && (c.is_active !== false || c.id === recCatId)
+                      )
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    Thanh toán
+                  </label>
+                  <select
+                    value={recPaymentMethod}
+                    onChange={(e) => setRecPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                  >
+                    <option value="bank">Chuyển khoản</option>
+                    <option value="cash">Tiền mặt</option>
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
-                  Số tiền (VNĐ)
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-600">Số tiền (VNĐ)</label>
+                  <span className="font-mono text-xs font-bold text-teal-700">
+                    {formatVND(parsedRecAmount)}
+                  </span>
+                </div>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -740,7 +908,11 @@ export default function SettingsPage() {
                 disabled={savingId === "rec-modal"}
                 className="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white"
               >
-                {savingId === "rec-modal" ? "Đang tạo..." : "Tạo khoản định kỳ"}
+                {savingId === "rec-modal"
+                  ? "Đang lưu..."
+                  : editingRec
+                    ? "Lưu thay đổi"
+                    : "Tạo khoản định kỳ"}
               </button>
             </form>
           </div>
