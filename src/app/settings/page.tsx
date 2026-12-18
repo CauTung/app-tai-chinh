@@ -143,13 +143,14 @@ export default function SettingsPage() {
   function updateShop1Pct(catId: number, nextShop1: number) {
     setAllocDrafts((prev) => {
       const cur = prev[catId] ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
-      const clampedShop1 = Math.max(0, Math.min(100 - cur.shop2_pct, nextShop1));
+      const clampedShop1 = Math.max(0, Math.min(100, nextShop1));
+      const clampedShop2 = Math.min(cur.shop2_pct, 100 - clampedShop1);
       return {
         ...prev,
         [catId]: {
           shop1_pct: clampedShop1,
-          shop2_pct: cur.shop2_pct,
-          family_pct: 100 - clampedShop1 - cur.shop2_pct,
+          shop2_pct: clampedShop2,
+          family_pct: 100 - clampedShop1 - clampedShop2,
         },
       };
     });
@@ -412,7 +413,7 @@ export default function SettingsPage() {
             <div>
               <h2 className="text-sm font-bold text-slate-900">Tỷ lệ chia giỏ Chung (T1 + Nhà)</h2>
               <p className="text-[11px] text-slate-500">
-                Tổng 3 bên luôn khóa bằng 100%. Chỉ áp dụng cho giao dịch mới.
+                Tổng 3 bên luôn = 100%. Kéo Tiệm 1 hoặc Tiệm 2, phần còn lại tự tính cho Gia đình.
               </p>
             </div>
           </div>
@@ -473,7 +474,7 @@ export default function SettingsPage() {
                         <input
                           type="range"
                           min={0}
-                          max={100 - draft.shop2_pct}
+                          max={100}
                           step={1}
                           value={draft.shop1_pct}
                           onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
