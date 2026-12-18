@@ -1,7 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, EyeOff, Pencil, Plus, RefreshCw, Save, SlidersHorizontal, X } from "lucide-react";
+import {
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  SlidersHorizontal,
+  Tag,
+  X,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { AVAILABLE_ICON_OPTIONS, CategoryIcon } from "@/components/CategoryIcon";
 import { useToast } from "@/components/ToastProvider";
@@ -36,6 +49,19 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | number | null>(null);
+  const [openSections, setOpenSections] = useState<{
+    allocations: boolean;
+    categories: boolean;
+    recurring: boolean;
+  }>({
+    allocations: false,
+    categories: false,
+    recurring: false,
+  });
+
+  function toggleSection(key: "allocations" | "categories" | "recurring") {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
 
   // Add/Edit Category modal
   const [catModalOpen, setCatModalOpen] = useState(false);
@@ -381,6 +407,29 @@ export default function SettingsPage() {
     (c) => c.default_entity === "shared" && c.is_active !== false
   );
 
+  const dirtyAllocCount = useMemo(
+    () =>
+      sharedCategories.filter((cat) => {
+        const saved = cat.allocation_rule ?? { shop1_pct: 50, shop2_pct: 0, family_pct: 50 };
+        const draft = allocDrafts[cat.id] ?? saved;
+        return (
+          draft.shop1_pct !== saved.shop1_pct ||
+          draft.shop2_pct !== saved.shop2_pct ||
+          draft.family_pct !== saved.family_pct
+        );
+      }).length,
+    [sharedCategories, allocDrafts]
+  );
+
+  const activeCategoryCount = useMemo(
+    () => categories.filter((c) => c.is_active !== false).length,
+    [categories]
+  );
+  const activeRecurringCount = useMemo(
+    () => recurring.filter((r) => r.is_active).length,
+    [recurring]
+  );
+
   const selectedRecCategory = useMemo(
     () => categories.find((c) => c.id === recCatId) ?? null,
     [categories, recCatId]
@@ -408,201 +457,308 @@ export default function SettingsPage() {
         ) : null}
         {/* 1. Shared allocation rules */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="mb-3 flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-teal-700" />
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Tỷ lệ chia giỏ Chung (T1 + Nhà)</h2>
-              <p className="text-[11px] text-slate-500">
-                Tổng 3 bên luôn = 100%. Kéo Tiệm 1 hoặc Tiệm 2, phần còn lại tự tính cho Gia đình.
-              </p>
+          <button
+            type="button"
+            aria-expanded={openSections.allocations}
+            onClick={() => toggleSection("allocations")}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <SlidersHorizontal className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Tỷ lệ chia giỏ Chung (T1 + Nhà)
+                  </h2>
+                  {dirtyAllocCount > 0 ? (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      {dirtyAllocCount} chưa lưu
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  {loading ? "Đang tải..." : `${sharedCategories.length} danh mục · Tổng 3 bên = 100%`}
+                </p>
+              </div>
             </div>
-          </div>
+            {openSections.allocations ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-slate-400" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+            )}
+          </button>
 
-          {loading ? (
-            <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-          ) : (
-            <div className="space-y-3">
-              {sharedCategories.map((cat) => {
-                const savedRule = cat.allocation_rule ?? {
-                  shop1_pct: 50,
-                  shop2_pct: 0,
-                  family_pct: 50,
-                };
-                const draft = allocDrafts[cat.id] ?? savedRule;
-                const isDirty =
-                  draft.shop1_pct !== savedRule.shop1_pct ||
-                  draft.shop2_pct !== savedRule.shop2_pct ||
-                  draft.family_pct !== savedRule.family_pct;
-                return (
-                  <div
-                    key={cat.id}
-                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900">{cat.name}</span>
-                      <button
-                        type="button"
-                        disabled={savingId === `alloc-${cat.id}`}
-                        onClick={() => saveAllocation(cat.id)}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-60 ${
-                          isDirty ? "bg-amber-600 hover:bg-amber-700" : "bg-teal-700 hover:bg-teal-800"
-                        }`}
+          {openSections.allocations ? (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              {loading ? (
+                <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+              ) : (
+                <div className="space-y-3">
+                  {sharedCategories.map((cat) => {
+                    const savedRule = cat.allocation_rule ?? {
+                      shop1_pct: 50,
+                      shop2_pct: 0,
+                      family_pct: 50,
+                    };
+                    const draft = allocDrafts[cat.id] ?? savedRule;
+                    const isDirty =
+                      draft.shop1_pct !== savedRule.shop1_pct ||
+                      draft.shop2_pct !== savedRule.shop2_pct ||
+                      draft.family_pct !== savedRule.family_pct;
+                    return (
+                      <div
+                        key={cat.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2"
                       >
-                        <Save className="h-3 w-3" />
-                        {isDirty ? "Lưu thay đổi" : "Lưu"}
-                      </button>
-                    </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-900">{cat.name}</span>
+                          <button
+                            type="button"
+                            disabled={savingId === `alloc-${cat.id}`}
+                            onClick={() => saveAllocation(cat.id)}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-60 ${
+                              isDirty ? "bg-amber-600 hover:bg-amber-700" : "bg-teal-700 hover:bg-teal-800"
+                            }`}
+                          >
+                            <Save className="h-3 w-3" />
+                            {isDirty ? "Lưu thay đổi" : "Lưu"}
+                          </button>
+                        </div>
 
-                    <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
-                      <div className="rounded-lg bg-white p-1.5 border border-slate-200">
-                        <div className="text-slate-500">Tiệm 1</div>
-                        <div className="font-mono font-bold text-teal-700">{draft.shop1_pct}%</div>
-                      </div>
-                      <div className="rounded-lg bg-white p-1.5 border border-slate-200">
-                        <div className="text-slate-500">Tiệm 2</div>
-                        <div className="font-mono font-bold text-violet-700">{draft.shop2_pct}%</div>
-                      </div>
-                      <div className="rounded-lg bg-white p-1.5 border border-slate-200">
-                        <div className="text-slate-500">Gia đình</div>
-                        <div className="font-mono font-bold text-sky-700">{draft.family_pct}%</div>
-                      </div>
-                    </div>
+                        <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                          <div className="rounded-lg bg-white p-1.5 border border-slate-200">
+                            <div className="text-slate-500">Tiệm 1</div>
+                            <div className="font-mono font-bold text-teal-700">{draft.shop1_pct}%</div>
+                          </div>
+                          <div className="rounded-lg bg-white p-1.5 border border-slate-200">
+                            <div className="text-slate-500">Tiệm 2</div>
+                            <div className="font-mono font-bold text-violet-700">{draft.shop2_pct}%</div>
+                          </div>
+                          <div className="rounded-lg bg-white p-1.5 border border-slate-200">
+                            <div className="text-slate-500">Gia đình</div>
+                            <div className="font-mono font-bold text-sky-700">{draft.family_pct}%</div>
+                          </div>
+                        </div>
 
-                    <div className="space-y-1.5">
-                      <label className="flex items-center justify-between text-[11px] text-slate-600">
-                        <span>Tiệm 1 ({draft.shop1_pct}%)</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={draft.shop1_pct}
-                          onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
-                          className="w-40 accent-teal-700"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between text-[11px] text-slate-600">
-                        <span>Tiệm 2 ({draft.shop2_pct}%)</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={draft.shop2_pct}
-                          onChange={(e) => updateShop2Pct(cat.id, Number(e.target.value))}
-                          className="w-40 accent-violet-700"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                );
-              })}
+                        <div className="space-y-1.5">
+                          <label className="flex items-center justify-between text-[11px] text-slate-600">
+                            <span>Tiệm 1 ({draft.shop1_pct}%)</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={draft.shop1_pct}
+                              onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
+                              className="w-40 accent-teal-700"
+                            />
+                          </label>
+                          <label className="flex items-center justify-between text-[11px] text-slate-600">
+                            <span>Tiệm 2 ({draft.shop2_pct}%)</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={draft.shop2_pct}
+                              onChange={(e) => updateShop2Pct(cat.id, Number(e.target.value))}
+                              className="w-40 accent-violet-700"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
+          ) : null}
         </section>
 
         {/* 2. Smart Categories */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Danh mục thông minh</h2>
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={openNewCategory}
-              className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white"
+              aria-expanded={openSections.categories}
+              onClick={() => toggleSection("categories")}
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >
-              <Plus className="h-3.5 w-3.5" /> Thêm
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                <Tag className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-slate-900">Danh mục thông minh</h2>
+                <p className="text-[11px] text-slate-500">
+                  {loading
+                    ? "Đang tải..."
+                    : `${activeCategoryCount}/${categories.length} danh mục đang bật`}
+                </p>
+              </div>
             </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={openNewCategory}
+                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-2.5 py-1.5 text-xs font-bold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> Thêm
+              </button>
+              <button
+                type="button"
+                aria-expanded={openSections.categories}
+                aria-label="Mở rộng danh mục thông minh"
+                onClick={() => toggleSection("categories")}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+              >
+                {openSections.categories ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {categories.map((cat) => (
-              <div
-                key={cat.id}
-                className={`flex items-center justify-between py-2 ${
-                  cat.is_active === false ? "opacity-45" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => openEditCategory(cat)}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                    <CategoryIcon name={cat.icon} className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-bold text-slate-900">{cat.name}</div>
-                    <div className="text-[11px] text-slate-500">
-                      {cat.type === "income" ? "Thu" : "Chi"} · {ENTITY_LABELS[cat.default_entity]}
-                      {cat.default_amortize_months > 1
-                        ? ` · ${cat.default_amortize_months}T`
-                        : ""}
+          {openSections.categories ? (
+            <div className="mt-3 border-t border-slate-100 pt-2">
+              {loading ? (
+                <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {categories.map((cat) => (
+                    <div
+                      key={cat.id}
+                      className={`flex items-center justify-between py-2 ${
+                        cat.is_active === false ? "opacity-45" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openEditCategory(cat)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      >
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                          <CategoryIcon name={cat.icon} className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold text-slate-900">{cat.name}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {cat.type === "income" ? "Thu" : "Chi"} · {ENTITY_LABELS[cat.default_entity]}
+                            {cat.default_amortize_months > 1
+                              ? ` · ${cat.default_amortize_months}T`
+                              : ""}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleCategoryActive(cat)}
+                        title={cat.is_active === false ? "Hiện lại" : "Ẩn danh mục"}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        {cat.is_active === false ? (
+                          <Eye className="h-4 w-4" />
+                        ) : (
+                          <EyeOff className="h-4 w-4" />
+                        )}
+                      </button>
                     </div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleCategoryActive(cat)}
-                  title={cat.is_active === false ? "Hiện lại" : "Ẩn danh mục"}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  {cat.is_active === false ? (
-                    <Eye className="h-4 w-4" />
-                  ) : (
-                    <EyeOff className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-            ))}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
         </section>
 
-        {/* 4. Recurring rules */}
+        {/* 3. Recurring rules */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Quản lý khoản định kỳ</h2>
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={openNewRecurring}
-              className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white"
+              aria-expanded={openSections.recurring}
+              onClick={() => toggleSection("recurring")}
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >
-              <Plus className="h-3.5 w-3.5" /> Thêm
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                <CalendarClock className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-slate-900">Quản lý khoản định kỳ</h2>
+                <p className="text-[11px] text-slate-500">
+                  {loading
+                    ? "Đang tải..."
+                    : `${activeRecurringCount}/${recurring.length} khoản đang bật`}
+                </p>
+              </div>
             </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={openNewRecurring}
+                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-2.5 py-1.5 text-xs font-bold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> Thêm
+              </button>
+              <button
+                type="button"
+                aria-expanded={openSections.recurring}
+                aria-label="Mở rộng quản lý khoản định kỳ"
+                onClick={() => toggleSection("recurring")}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+              >
+                {openSections.recurring ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {recurring.map((r) => (
-              <div
-                key={r.id}
-                className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
-                  !r.is_active ? "opacity-45" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => openEditRecurring(r)}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <span className="truncate">{r.name}</span>
-                      <Pencil className="h-3 w-3 shrink-0 text-slate-300" />
+          {openSections.recurring ? (
+            <div className="mt-3 border-t border-slate-100 pt-2">
+              {loading ? (
+                <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {recurring.map((r) => (
+                    <div
+                      key={r.id}
+                      className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
+                        !r.is_active ? "opacity-45" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openEditRecurring(r)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                            <span className="truncate">{r.name}</span>
+                            <Pencil className="h-3 w-3 shrink-0 text-slate-300" />
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {formatVND(r.amount)} · {r.interval_months}T/lần · Kỳ tới {r.next_due_date}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleRecurringActive(r)}
+                        className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                      >
+                        {r.is_active ? "Tắt" : "Bật"}
+                      </button>
                     </div>
-                    <div className="text-[11px] text-slate-500">
-                      {formatVND(r.amount)} · {r.interval_months}T/lần · Kỳ tới {r.next_due_date}
-                    </div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleRecurringActive(r)}
-                  className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
-                >
-                  {r.is_active ? "Tắt" : "Bật"}
-                </button>
-              </div>
-            ))}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
         </section>
       </div>
 

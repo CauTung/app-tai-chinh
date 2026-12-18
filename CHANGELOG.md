@@ -1,0 +1,65 @@
+# Changelog
+
+Tài liệu ghi nhận các thay đổi đáng chú ý của dự án **Sổ Thu Chi Gia Đình & 2 Tiệm (`app-tai-chinh`)**.
+Định dạng theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
+
+## [Unreleased]
+
+- Chuẩn hóa quy trình Spec-Driven Development và tài liệu dự án (`docs/spec.md`, `docs/specs/_template.md`, `CHANGELOG.md`, `AGENTS.md`).
+- Thu gọn mặc định (accordion) cho 3 mục trong `/settings` (`Tỷ lệ chia giỏ Chung`, `Danh mục thông minh`, `Quản lý khoản định kỳ`), bấm tiêu đề để mở rộng từng mục.
+
+---
+
+## [0.1.3] - 2026-12-18
+
+### Fixed
+- **Cài đặt tỷ lệ phân bổ (`src/app/settings/page.tsx`):** Giữ cố định thang `0–100%` cho cả hai thanh trượt **Tiệm 1** và **Tiệm 2**, kẹp đối xứng tổng 3 bên bằng `100%` để kéo thanh Tiệm 2 không làm co thang đo hoặc nhảy nút kéo của Tiệm 1 (`1b462b1`).
+- **Kết nối DB Serverless & xử lý lỗi API (`33f51f3`):**
+  - Thêm `pool.on("error", ...)` trong `src/db/index.ts`, giới hạn `max: 2`, `idleTimeoutMillis: 3000`, `allowExitOnIdle: true` khi chạy trên Vercel và giữ singleton `globalForDb.pgPool` ở mọi môi trường để tránh lỗi tràn kết nối Supabase pooler (`53300` / `EMAXCONNSESSION`).
+  - Thêm `vercel.json` cấu hình region `bom1`.
+  - Bổ sung `readJsonBody()`, `parseMonthParam()`, map lỗi PostgreSQL `22007` / `22008` / `22P02` về `400 VALIDATION_ERROR` và xử lý `503 DB_POOL_EXHAUSTED` / `DB_CONNECTION_ERROR` trong `src/lib/api-response.ts`.
+  - Kiểm tra ngày hợp lệ theo lịch trong `parseDateYMD()` (chặn ngày không tồn tại như `2026-02-31`).
+  - Kiểm tra danh mục giỏ `shared` phải có `allocation_rules` khi tạo/sửa khoản định kỳ.
+  - Sửa phân trang keyset `(txn_date, id)` cho `GET /api/v1/transactions` và tối ưu truy vấn dashboard (`getPnlForMonths`, `getTopExpensesBreakdown`).
+- **PWA & Client API (`33f51f3`):**
+  - Cập nhật `public/sw.js` (`fam-finance-v2`), chỉ cache static assets cùng `self.location.origin`.
+  - Bổ sung thông báo lỗi mạng tiếng Việt khi `fetch` thất bại trong `src/lib/client-api.ts`.
+- **Lỗi UI/form (`33f51f3`):**
+  - Sửa lỗi đổi loại `Thu / Chi / Chuyển nội bộ` trong `EditTransactionSheet` vẫn giữ danh mục cũ không khớp loại.
+  - Sửa lỗi modal thêm khoản định kỳ trong `/settings` chọn nhầm danh mục `Thu` mặc định khi đang ở loại `Chi`.
+  - Sửa hiển thị `<input type="month">` bị cắt trên mobile ở `/dashboard`.
+
+### Added
+- **API `GET /api/v1/auth/me`:** Trả thông tin phiên từ JWT cookie (0 query DB) và hỗ trợ `?lite=1` ở `/api/v1/bootstrap` để giảm truy vấn dư thừa khi chuyển tab.
+- **Sổ giao dịch gốc toàn tháng (`TransactionLedgerSheet`):** Mở từ trang **Nhập nhanh** (`Xem sổ tháng →`) và **Báo cáo** (`Xem sổ giao dịch →`), hỗ trợ lọc theo giỏ, loại (kể cả `Chuyển nội bộ`), phân trang `Xem thêm` và chạm để sửa/xóa.
+- **Cải tiến UI/UX trên các màn hình (`33f51f3`):**
+  - **Nhập nhanh (`/`):** Nút xóa nhanh `X` trong `AmountInput`, nút `Thử lại` khi lỗi tải dữ liệu, badge nhắc trên thanh `Tùy chọn thêm` khi khác ngày hôm nay / chia nhiều tháng / có ghi chú.
+  - **Chốt ca (`/shift-close`):** Hiển thị danh sách các ca đã chốt trong ngày đang chọn (chạm để sửa/xóa), cảnh báo nếu tiệm đã chốt trong ngày, hiển thị số tiền chênh lệch nếu tách Móng/Mi/Gội lệch > 50.000đ.
+  - **Báo cáo (`/dashboard`):** Nút `Tháng này`, bộ lọc `Tất cả / Chi / Thu`, hiển thị ghi chú và phân trang `Xem thêm` trong drawer chi tiết P&L.
+  - **Định kỳ & Cài đặt (`/tasks`, `/settings`):** Tóm tắt số khoản quá hạn/sắp đến, preview số tiền `formatVND`, chỉnh sửa khoản định kỳ đã có, icon ẩn/hiện danh mục (`Eye` / `EyeOff`), cảnh báo `Lưu thay đổi` khi chỉnh slider tỷ lệ, xác nhận 2 chạm khi xóa giao dịch hoặc đăng xuất.
+
+---
+
+## [0.1.2] - 2026-12-17
+
+### Changed
+- Chuyển khoản **đón & trông con buổi tối** từ bảng chấm công theo ngày sang khoản chi định kỳ hàng tháng thuộc danh mục `Con cái` (`kids`) trong seed và giao diện `/tasks`, `/settings` (`874e2d8`).
+
+---
+
+## [0.1.1] - 2026-12-13
+
+### Changed
+- Hoán đổi vai trò 2 tiệm: **Tiệm 1** là tiệm tại nhà (chia chi phí chung với Gia đình), **Tiệm 2** là tiệm thuê mặt bằng riêng (`9e9549b`).
+- Thiết lập tiền thuê nhà `Tiệm 1 + Nhà` chu kỳ **3 tháng/lần** (27.000.000đ), tỷ lệ phân bổ mặc định **70% Tiệm 1 / 30% Gia đình**, và chuẩn hóa bước kéo slider tỷ lệ là `1%` (`9e9549b`, `25410b9`).
+
+---
+
+## [0.1.0] - 2026-12-13
+
+### Added
+- Khởi tạo ứng dụng PWA **Sổ Thu Chi Gia Đình & 2 Tiệm** (`8937e53`, `54f3346`):
+  - Mô hình **Ledger + Allocation Projection** (PostgreSQL + Drizzle ORM): bảng `transactions`, `transaction_allocations`, `categories`, `allocation_rules`, `recurring_rules`, `babysitter_logs`, `users`, `app_settings`.
+  - Xác thực 2 tài khoản (`husband`, `wife`) với `bcryptjs` + JWT `HS256` cookie `fam_session` (180 ngày) bảo vệ qua `src/proxy.ts`.
+  - 5 màn hình chính: Nhập nhanh (`/`), Chốt ca (`/shift-close`), Báo cáo Lỗ/Lãi & Quỹ giữ chỗ (`/dashboard`), Khoản định kỳ (`/tasks`), Cài đặt (`/settings`) và Đăng nhập (`/login`).
+  - Bộ unit test Vitest cho domain `allocations`, `date`, `reserve-fund`.
