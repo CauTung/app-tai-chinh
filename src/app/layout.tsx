@@ -57,10 +57,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full bg-page text-ink">
-        <PwaRegister />
-        <ThemeProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </ThemeProvider>
+        <div aria-hidden="true" className="theme-cosmic-bg" />
+        <div className="relative z-10 min-h-dvh">
+          <PwaRegister />
+          <ThemeProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </ThemeProvider>
+        </div>
       </body>
     </html>
   );

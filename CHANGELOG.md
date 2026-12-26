@@ -12,7 +12,7 @@ Tài liệu ghi nhận các thay đổi đáng chú ý của dự án **Sổ Thu
 
 ### Added
 - **Cài đặt Màu / Tông giao diện theo tâm trạng (`SPEC-004`):**
-  - Thêm 10 bảng màu preset (6 tông sáng: `Xanh Ngọc`, `Hồng Phấn`, `Tím Lavender`, `Kem Đào`, `Xanh Matcha`, `Xanh Biển`; 2 tông tối dịu mắt: `Đêm Đầy Sao`, `Tím Hoàng Hôn`; và 2 tông vũ trụ có nền tinh vân + chấm sao CSS dịu mắt: `Galaxy Mây Sao`, `Galaxy Ngân Hà`) trong mục accordion **Giao diện & Tông màu** ở `/settings`.
+  - Thêm 10 bảng màu preset (6 tông sáng: `Xanh Ngọc`, `Hồng Phấn`, `Tím Lavender`, `Kem Đào`, `Xanh Matcha`, `Xanh Biển`; 2 tông tối dịu mắt: `Đêm Đầy Sao`, `Tím Hoàng Hôn`; và 2 tông vũ trụ kính mờ: `Galaxy Mây Sao` với nền mây sao vàng `/themes/galaxy-cloud.jpg` và `Galaxy Ngân Hà` với nền tinh vân tím–hồng–xanh + sao lấp lánh) trong mục accordion **Giao diện & Tông màu** ở `/settings`.
   - Đồng bộ riêng theo từng tài khoản (`Vợ` / `Chồng`) qua API `GET/PUT /api/v1/settings/theme` lưu vào `app_settings` (`user_theme:<user_id>`, không cần migration DB) và trả kèm khi đăng nhập (`POST /api/v1/auth/login`).
   - Hỗ trợ chống nhấp nháy (FOUC-free) qua inline init script + `localStorage` (`fam_theme`), tự cập nhật `color-scheme` / `<meta name="theme-color">` cho PWA, đồng bộ đa tab (`storage` event), và chuyển toàn bộ 6 màn hình cùng component dùng chung sang semantic theme tokens trong `globals.css`.
   - Bổ sung unit test cho `src/lib/theme.ts` (`src/lib/__tests__/theme.test.ts`).

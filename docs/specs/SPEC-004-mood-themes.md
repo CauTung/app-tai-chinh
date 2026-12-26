@@ -17,8 +17,8 @@ Bổ sung tính năng chọn **màu / tông giao diện (theme)** trong mục C�
   6. `sky` — **Xanh Biển** (*Tươi mới*, `light`, nhấn xanh da trời trong, nền xanh băng `#f4f9ff`).
   7. `midnight` — **Đêm Đầy Sao** (*Tối dịu mắt*, `dark`, nền xanh đêm sâu `#0b1120`, nhấn xanh ngọc sáng).
   8. `plum` — **Tím Hoàng Hôn** (*Tối sang trọng*, `dark`, nền tím than ấm `#15101f`, nhấn hồng tím pastel).
-  9. `galaxy` — **Galaxy Mây Sao** (*Trời đêm · Sao vàng lấp lánh*, `dark`, `cosmic`, nền trời đêm xanh vũ trụ `#03101a` với quầng mây xanh lam + ánh sao vàng `#f4b740` và chấm sao CSS dịu mắt).
-  10. `nebula` — **Galaxy Ngân Hà** (*Tím tinh vân · Xanh vũ trụ*, `dark`, `cosmic`, nền chàm tím vũ trụ `#09071a` với quầng tinh vân tím–hồng–xanh lam và chấm sao CSS dịu mắt).
+  9. `galaxy` — **Galaxy Mây Sao** (*Mây sao vàng · Kính mờ vũ trụ*, `dark`, `cosmic`, nền ảnh mây sao vàng `/themes/galaxy-cloud.jpg` kết hợp thẻ kính mờ `backdrop-filter: blur` và điểm nhấn vàng sao `#f4b740`).
+  10. `nebula` — **Galaxy Ngân Hà** (*Tím hồng tinh vân · Sao lấp lánh*, `dark`, `cosmic`, nền tinh vân tím–hồng–xanh lam kèm bầu trời sao sắc nét và thẻ kính mờ vũ trụ).
 - **Tách riêng theo tài khoản (`Vợ` / `Chồng`):**
   - Mỗi tài khoản lưu theme riêng trong bảng `app_settings` với khóa `user_theme:<user_id>` (không ảnh hưởng tài khoản kia, không cần migration DB).
   - Giá trị không hợp lệ hoặc chưa thiết lập luôn fallback về `"teal"`.

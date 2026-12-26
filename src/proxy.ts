@@ -18,7 +18,8 @@ export async function proxy(request: NextRequest) {
   if (
     PUBLIC_PATHS.has(pathname) ||
     pathname.startsWith("/_next/") ||
-    pathname.startsWith("/icons/")
+    pathname.startsWith("/icons/") ||
+    pathname.startsWith("/themes/")
   ) {
     return NextResponse.next();
   }
