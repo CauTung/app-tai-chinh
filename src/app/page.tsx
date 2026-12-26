@@ -264,7 +264,7 @@ export default function QuickEntryPage() {
     <AppShell title="Nhập nhanh" userDisplayName={bootstrap?.user.display_name}>
       <div className="space-y-3.5">
         {loadError && !bootstrap ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-800">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-danger-border bg-danger-bg px-3.5 py-3 text-xs text-danger-text">
             <span>{loadError}</span>
             <button
               type="button"
@@ -272,7 +272,7 @@ export default function QuickEntryPage() {
                 setLoading(true);
                 void loadBootstrap();
               }}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 font-bold text-white"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-expense-solid px-2.5 py-1.5 font-bold text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Thử lại
@@ -281,7 +281,7 @@ export default function QuickEntryPage() {
         ) : null}
 
         {/* Type switcher */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/70 p-1">
+        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-track p-1">
           {[
             { key: "expense" as const, label: "Chi tiền" },
             { key: "income" as const, label: "Thu tiền" },
@@ -294,11 +294,11 @@ export default function QuickEntryPage() {
               className={`rounded-xl py-2 text-xs font-bold transition-all ${
                 type === item.key
                   ? item.key === "expense"
-                    ? "bg-rose-600 text-white shadow-xs"
+                    ? "bg-expense-solid text-white shadow-xs"
                     : item.key === "income"
-                      ? "bg-teal-700 text-white shadow-xs"
-                      : "bg-slate-800 text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                      ? "bg-income-solid text-white shadow-xs"
+                      : "bg-ink-bg text-ink-fg shadow-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
               {item.label}
@@ -318,16 +318,16 @@ export default function QuickEntryPage() {
 
         {/* Smart categories */}
         {type !== "transfer" ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+          <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
             <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                 Danh mục
               </span>
               {categoriesForType.length > 10 ? (
                 <button
                   type="button"
                   onClick={() => setShowAllCats((v) => !v)}
-                  className="text-xs font-semibold text-teal-700 hover:underline"
+                  className="text-xs font-semibold text-accent hover:underline"
                 >
                   {showAllCats ? "Thu gọn" : `Xem tất cả (${categoriesForType.length})`}
                 </button>
@@ -337,7 +337,7 @@ export default function QuickEntryPage() {
             {loading ? (
               <div className="grid grid-cols-2 gap-2">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />
+                  <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-muted" />
                 ))}
               </div>
             ) : (
@@ -351,13 +351,13 @@ export default function QuickEntryPage() {
                       onClick={() => handleSelectCategory(cat)}
                       className={`flex items-center gap-2 rounded-xl border px-2.5 py-2.5 text-left transition-all ${
                         active
-                          ? "border-teal-700 bg-teal-50 text-teal-900 ring-2 ring-teal-700/15"
-                          : "border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-100"
+                          ? "border-accent-solid bg-accent-soft text-accent-soft-fg ring-2 ring-accent-ring/20"
+                          : "border-line bg-surface-subtle text-ink-secondary hover:bg-surface-muted"
                       }`}
                     >
                       <span
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                          active ? "bg-teal-700 text-white" : "bg-white text-slate-500"
+                          active ? "bg-accent-solid text-accent-fg" : "bg-surface text-ink-muted"
                         }`}
                       >
                         <CategoryIcon name={cat.icon} className="h-4 w-4" />
@@ -373,8 +373,8 @@ export default function QuickEntryPage() {
 
             {/* Quick shop picker when category applies to either shop */}
             {selectedCategory?.ask_shop_picker ? (
-              <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50/70 p-2.5">
-                <div className="mb-1.5 text-[11px] font-semibold text-teal-800">
+              <div className="mt-3 rounded-xl border border-accent-soft-border bg-accent-soft p-2.5">
+                <div className="mb-1.5 text-[11px] font-semibold text-accent-soft-fg">
                   Khoản này của tiệm nào?
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -385,8 +385,8 @@ export default function QuickEntryPage() {
                       onClick={() => setEntity(shopKey)}
                       className={`rounded-lg py-2 text-xs font-bold transition-all ${
                         entity === shopKey
-                          ? "bg-teal-700 text-white shadow-xs"
-                          : "bg-white text-slate-700 border border-teal-200"
+                          ? "bg-accent-solid text-accent-fg shadow-xs"
+                          : "border border-accent-soft-border bg-surface text-ink-secondary"
                       }`}
                     >
                       {shopKey === "shop1" ? "Tiệm 1 (Tại nhà)" : ENTITY_LABELS[shopKey]}
@@ -397,18 +397,18 @@ export default function QuickEntryPage() {
             ) : null}
 
             {/* Allocation preview pill */}
-            <div className="mt-2.5 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
-              <span className="flex items-center gap-1.5 font-medium text-slate-600">
-                <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+            <div className="mt-2.5 flex items-center justify-between rounded-xl bg-surface-subtle px-3 py-2 text-xs">
+              <span className="flex items-center gap-1.5 font-medium text-ink-secondary">
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
                 Phân bổ:
               </span>
-              <span className="font-semibold text-slate-800">{allocationPreviewText}</span>
+              <span className="font-semibold text-ink">{allocationPreviewText}</span>
             </div>
           </div>
         ) : null}
 
         {/* Payment method quick toggle + Quick note + Advanced options */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -422,8 +422,8 @@ export default function QuickEntryPage() {
                 onClick={() => handleSelectPaymentMethod(pm.key)}
                 className={`rounded-xl border py-2.5 text-xs font-bold transition-colors ${
                   paymentMethod === pm.key
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-600"
+                    ? "border-ink-bg bg-ink-bg text-ink-fg"
+                    : "border-line bg-surface-subtle text-ink-secondary"
                 }`}
               >
                 {pm.label}
@@ -438,42 +438,42 @@ export default function QuickEntryPage() {
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
               placeholder="Ghi chú nhanh (VD: thịt cá, sơn móng, tiền điện...)"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-slate-900 outline-none placeholder:text-slate-400 focus:border-teal-600 focus:bg-white"
+              className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none placeholder:text-ink-faint focus:border-accent-ring focus:bg-surface"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="mt-2 flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
+            className="mt-2 flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-ink-muted hover:text-ink"
           >
             <div className="flex flex-wrap items-center gap-1.5 text-left">
               <span>Tùy chọn thêm</span>
               {hasCustomAdvanced ? (
                 <>
                   {txnDate !== todayVN ? (
-                    <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    <span className="rounded-md bg-warn-pill-bg px-1.5 py-0.5 text-[10px] font-bold text-warn-pill-text">
                       Ngày {txnDate.slice(8, 10)}/{txnDate.slice(5, 7)}
                     </span>
                   ) : null}
                   {amortizeMonths > 1 ? (
-                    <span className="rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                    <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent-soft-fg">
                       Chia {amortizeMonths}T
                     </span>
                   ) : null}
                 </>
               ) : (
-                <span className="font-normal text-slate-400">(ngày, chia tháng, đổi giỏ)</span>
+                <span className="font-normal text-ink-faint">(ngày, chia tháng, đổi giỏ)</span>
               )}
             </div>
             {showAdvanced ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
           </button>
 
           {showAdvanced ? (
-            <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+            <div className="mt-3 space-y-3 border-t border-line-subtle pt-3">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Ngày giao dịch
                   </label>
                   <input
@@ -484,17 +484,17 @@ export default function QuickEntryPage() {
                       setTxnDate(next);
                       isCustomDateRef.current = Boolean(next) && next !== getTodayVN();
                     }}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Đổi giỏ thực thể
                   </label>
                   <select
                     value={entity}
                     onChange={(e) => setEntity(e.target.value as EntityType)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     {(Object.keys(ENTITY_LABELS) as EntityType[]).map((k) => (
                       <option
@@ -511,7 +511,7 @@ export default function QuickEntryPage() {
 
               {type !== "transfer" ? (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Phân bổ P&L cho nhiều tháng (1–24)
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -522,8 +522,8 @@ export default function QuickEntryPage() {
                         onClick={() => setAmortizeMonths(m)}
                         className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
                           amortizeMonths === m
-                            ? "border-teal-700 bg-teal-700 text-white"
-                            : "border-slate-200 bg-slate-50 text-slate-700"
+                            ? "border-accent-solid bg-accent-solid text-accent-fg"
+                            : "border-line bg-surface-subtle text-ink-secondary"
                         }`}
                       >
                         {m}T
@@ -539,7 +539,7 @@ export default function QuickEntryPage() {
                         const v = Number(e.target.value);
                         if (Number.isInteger(v) && v >= 1 && v <= 24) setAmortizeMonths(v);
                       }}
-                      className="w-14 rounded-xl border border-slate-200 px-2 py-2 text-center text-xs font-bold text-slate-900 outline-none focus:border-teal-600"
+                      className="w-14 rounded-xl border border-line bg-surface-subtle px-2 py-2 text-center text-xs font-bold text-ink outline-none focus:border-accent-ring focus:bg-surface"
                     />
                   </div>
                 </div>
@@ -553,52 +553,52 @@ export default function QuickEntryPage() {
           type="button"
           disabled={submitting}
           onClick={() => submitTransaction(false)}
-          className={`w-full rounded-2xl py-4 text-base font-bold text-white shadow-sm transition-all active:scale-[0.99] disabled:opacity-60 ${
+          className={`w-full rounded-2xl py-4 text-base font-bold shadow-sm transition-all active:scale-[0.99] disabled:opacity-60 ${
             type === "expense"
-              ? "bg-rose-600 hover:bg-rose-700"
+              ? "bg-expense-solid text-white hover:bg-expense-solid-hover"
               : type === "income"
-                ? "bg-teal-700 hover:bg-teal-800"
-                : "bg-slate-800 hover:bg-slate-900"
+                ? "bg-income-solid text-white hover:bg-income-solid-hover"
+                : "bg-ink-bg text-ink-fg hover:bg-ink-bg-hover"
           }`}
         >
           {submitting ? "Đang lưu..." : "Lưu giao dịch"}
         </button>
 
         {/* Recent 5 transactions today */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <section className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
           <div className="mb-2.5 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-ink-muted">
               5 giao dịch gần nhất hôm nay
             </h2>
             <button
               type="button"
               onClick={() => setLedgerOpen(true)}
-              className="text-xs font-semibold text-teal-700 hover:underline"
+              className="text-xs font-semibold text-accent hover:underline"
             >
               Xem sổ tháng →
             </button>
           </div>
 
           {!bootstrap || bootstrap.recent_today.length === 0 ? (
-            <p className="py-4 text-center text-xs text-slate-400">
+            <p className="py-4 text-center text-xs text-ink-faint">
               Hôm nay chưa có giao dịch nào.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line-subtle">
               {bootstrap.recent_today.map((txn) => (
                 <button
                   key={txn.id}
                   type="button"
                   onClick={() => setEditingTxn(txn)}
-                  className="flex w-full items-center justify-between gap-3 py-2.5 text-left transition-colors hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-3 py-2.5 text-left transition-colors hover:bg-surface-subtle"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-ink-secondary">
                       <CategoryIcon name={txn.category_icon} className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-slate-900">
+                        <span className="truncate text-sm font-semibold text-ink">
                           {txn.category_name}
                         </span>
                         <span
@@ -609,8 +609,8 @@ export default function QuickEntryPage() {
                           {ENTITY_LABELS[txn.entity]}
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
+                        <span className="rounded bg-surface-muted px-1.5 py-0.5 font-semibold text-ink-secondary">
                           {txn.created_by}
                         </span>
                         <span>· {txn.payment_method === "cash" ? "TM" : "CK"}</span>
@@ -622,16 +622,16 @@ export default function QuickEntryPage() {
                     <span
                       className={`font-mono text-sm font-bold ${
                         txn.type === "income"
-                          ? "text-teal-700"
+                          ? "text-income"
                           : txn.type === "expense"
-                            ? "text-rose-600"
-                            : "text-slate-700"
+                            ? "text-expense"
+                            : "text-ink-secondary"
                       }`}
                     >
                       {txn.type === "income" ? "+" : txn.type === "expense" ? "-" : ""}
                       {formatVND(txn.amount)}
                     </span>
-                    <Pencil className="h-3.5 w-3.5 text-slate-300" />
+                    <Pencil className="h-3.5 w-3.5 text-ink-faint" />
                   </div>
                 </button>
               ))}

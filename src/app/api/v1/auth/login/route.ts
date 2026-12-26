@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { appSettings, users } from "@/db/schema";
 import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
 import { setSessionCookie, signSession } from "@/lib/auth";
 import {
@@ -11,6 +11,7 @@ import {
   clearLoginFailures,
   recordLoginFailure,
 } from "@/lib/rate-limit";
+import { getThemeSettingKey, resolveThemeId } from "@/lib/theme";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Vui lòng chọn tài khoản"),
@@ -72,6 +73,12 @@ export async function POST(request: Request) {
 
     clearLoginFailures(rateKey);
 
+    const [themeRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, getThemeSettingKey(user.id)))
+      .limit(1);
+
     const token = await signSession({
       userId: user.id,
       username: user.username,
@@ -87,6 +94,7 @@ export async function POST(request: Request) {
         display_name: user.displayName,
         role: user.role,
         default_entity: user.defaultEntity,
+        theme: resolveThemeId(themeRow?.value),
       },
     });
     setSessionCookie(res, token);

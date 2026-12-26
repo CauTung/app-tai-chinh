@@ -35,14 +35,14 @@ export function AppShell({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-slate-50">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-page">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-chrome px-4 py-3 backdrop-blur-md">
         <div>
-          <h1 className="text-base font-bold tracking-tight text-slate-900">{title}</h1>
+          <h1 className="text-base font-bold tracking-tight text-ink">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
           {userDisplayName ? (
-            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-soft-fg">
               {userDisplayName}
             </span>
           ) : null}
@@ -52,8 +52,8 @@ export function AppShell({
             title="Đăng xuất"
             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
               confirmLogout
-                ? "bg-rose-50 text-rose-600 ring-1 ring-rose-200"
-                : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                ? "bg-danger-bg text-danger-text ring-1 ring-danger-border"
+                : "text-ink-faint hover:bg-surface-muted hover:text-ink-secondary"
             }`}
           >
             <LogOut className="h-4 w-4" />

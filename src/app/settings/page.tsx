@@ -3,10 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarClock,
+  Check,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
+  Moon,
+  Palette,
   Pencil,
   Plus,
   RefreshCw,
@@ -17,9 +20,11 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { AVAILABLE_ICON_OPTIONS, CategoryIcon } from "@/components/CategoryIcon";
+import { useTheme } from "@/components/ThemeProvider";
 import { useToast } from "@/components/ToastProvider";
 import { apiFetch } from "@/lib/client-api";
 import { formatVND, getTodayVN } from "@/lib/domain/date";
+import { getThemePreset, THEME_PRESETS, type ThemeId } from "@/lib/theme";
 import { ENTITY_LABELS, type CategoryDTO, type EntityType, type PaymentMethod } from "@/lib/types";
 
 interface RecurringRuleDTO {
@@ -40,6 +45,8 @@ interface RecurringRuleDTO {
 
 export default function SettingsPage() {
   const { showToast } = useToast();
+  const { theme, setTheme } = useTheme();
+  const currentThemePreset = useMemo(() => getThemePreset(theme), [theme]);
   const [userDisplay, setUserDisplay] = useState("");
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [allocDrafts, setAllocDrafts] = useState<
@@ -50,17 +57,30 @@ export default function SettingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | number | null>(null);
   const [openSections, setOpenSections] = useState<{
+    appearance: boolean;
     allocations: boolean;
     categories: boolean;
     recurring: boolean;
   }>({
+    appearance: false,
     allocations: false,
     categories: false,
     recurring: false,
   });
 
-  function toggleSection(key: "allocations" | "categories" | "recurring") {
+  function toggleSection(key: "appearance" | "allocations" | "categories" | "recurring") {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  async function handleSelectTheme(nextId: ThemeId) {
+    if (nextId === theme) return;
+    const preset = getThemePreset(nextId);
+    const res = await setTheme(nextId);
+    if (res.ok) {
+      showToast(`Đã đổi sang tông ${preset.name}`);
+    } else {
+      showToast(res.error ?? "Đã đổi màu trên máy nhưng chưa đồng bộ được lên máy chủ", "error");
+    }
   }
 
   // Add/Edit Category modal
@@ -440,7 +460,7 @@ export default function SettingsPage() {
     <AppShell title="Cài đặt hệ thống" userDisplayName={userDisplay}>
       <div className="space-y-4">
         {loadError && categories.length === 0 ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-danger-border bg-danger-bg px-4 py-3 text-xs text-danger-text">
             <span>{loadError}</span>
             <button
               type="button"
@@ -448,15 +468,133 @@ export default function SettingsPage() {
                 setLoading(true);
                 void loadSettings();
               }}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-expense-solid px-3 py-1.5 font-bold text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Thử lại
             </button>
           </div>
         ) : null}
+
+        {/* 0. Appearance & Mood Themes */}
+        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
+          <button
+            type="button"
+            aria-expanded={openSections.appearance}
+            onClick={() => toggleSection("appearance")}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                <Palette className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h2 className="text-sm font-bold text-ink">Giao diện &amp; Tông màu</h2>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent-soft-fg">
+                    <span
+                      aria-hidden="true"
+                      className="theme-swatch-preview h-2 w-2 rounded-full"
+                      style={{ backgroundColor: currentThemePreset.swatches.accent }}
+                    />
+                    {currentThemePreset.name}
+                  </span>
+                </div>
+                <p className="text-[11px] text-ink-muted">
+                  Đổi màu theo tâm trạng · Lưu riêng cho tài khoản của bạn
+                </p>
+              </div>
+            </div>
+            {openSections.appearance ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-ink-faint" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-ink-faint" />
+            )}
+          </button>
+
+          {openSections.appearance ? (
+            <div className="mt-3 border-t border-line-subtle pt-3">
+              <div
+                role="radiogroup"
+                aria-label="Chọn tông màu giao diện"
+                className="grid grid-cols-2 gap-2.5"
+              >
+                {THEME_PRESETS.map((preset) => {
+                  const selected = preset.id === theme;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => void handleSelectTheme(preset.id)}
+                      className={`group flex flex-col rounded-xl border p-2.5 text-left transition-all ${
+                        selected
+                          ? "border-accent-solid bg-accent-soft ring-2 ring-accent-ring/25"
+                          : "border-line bg-surface-subtle hover:border-accent-border-hover"
+                      }`}
+                    >
+                      {/* Mini preview card */}
+                      <div
+                        className="theme-swatch-preview mb-2 flex h-11 w-full items-center justify-between rounded-lg border px-2 py-1.5"
+                        style={{
+                          backgroundColor: preset.swatches.page,
+                          borderColor:
+                            preset.mode === "dark"
+                              ? "rgba(255,255,255,0.12)"
+                              : "rgba(15,23,42,0.08)",
+                        }}
+                      >
+                        <div
+                          className="flex h-full w-3/5 flex-col justify-center gap-1 rounded-md px-1.5 shadow-2xs"
+                          style={{ backgroundColor: preset.swatches.surface }}
+                        >
+                          <span
+                            className="h-1.5 w-8 rounded-full"
+                            style={{ backgroundColor: preset.swatches.accent }}
+                          />
+                          <span
+                            className="h-1.5 w-11 rounded-full"
+                            style={{ backgroundColor: preset.swatches.soft }}
+                          />
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <span
+                            className="h-4 w-4 rounded-full shadow-2xs"
+                            style={{ backgroundColor: preset.swatches.accent }}
+                          />
+                          {preset.mode === "dark" ? (
+                            <Moon className="h-2.5 w-2.5 text-slate-300" aria-hidden="true" />
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-xs font-bold text-ink">{preset.name}</span>
+                        {selected ? (
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent-solid text-accent-fg">
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="mt-0.5 truncate text-[10px] text-ink-muted">
+                        {preset.mood}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2.5 text-[11px] text-ink-muted">
+                Chạm để đổi ngay toàn ứng dụng. Màu sắc được đồng bộ theo tài khoản{" "}
+                <span className="font-semibold text-ink-secondary">{userDisplay || "hiện tại"}</span>
+                , không làm đổi giao diện của người còn lại.
+              </p>
+            </div>
+          ) : null}
+        </section>
+
         {/* 1. Shared allocation rules */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
           <button
             type="button"
             aria-expanded={openSections.allocations}
@@ -464,36 +602,36 @@ export default function SettingsPage() {
             className="flex w-full items-center justify-between gap-2 text-left"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                 <SlidersHorizontal className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-ink">
                     Tỷ lệ chia giỏ Chung (T1 + Nhà)
                   </h2>
                   {dirtyAllocCount > 0 ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                    <span className="rounded-full bg-warn-pill-bg px-2 py-0.5 text-[10px] font-bold text-warn-pill-text">
                       {dirtyAllocCount} chưa lưu
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-ink-muted">
                   {loading ? "Đang tải..." : `${sharedCategories.length} danh mục · Tổng 3 bên = 100%`}
                 </p>
               </div>
             </div>
             {openSections.allocations ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-slate-400" />
+              <ChevronUp className="h-4 w-4 shrink-0 text-ink-faint" />
             ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+              <ChevronDown className="h-4 w-4 shrink-0 text-ink-faint" />
             )}
           </button>
 
           {openSections.allocations ? (
-            <div className="mt-3 border-t border-slate-100 pt-3">
+            <div className="mt-3 border-t border-line-subtle pt-3">
               {loading ? (
-                <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-24 animate-pulse rounded-xl bg-surface-muted" />
               ) : (
                 <div className="space-y-3">
                   {sharedCategories.map((cat) => {
@@ -510,16 +648,18 @@ export default function SettingsPage() {
                     return (
                       <div
                         key={cat.id}
-                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2"
+                        className="space-y-2 rounded-xl border border-line bg-surface-subtle p-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900">{cat.name}</span>
+                          <span className="text-xs font-bold text-ink">{cat.name}</span>
                           <button
                             type="button"
                             disabled={savingId === `alloc-${cat.id}`}
                             onClick={() => saveAllocation(cat.id)}
-                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-60 ${
-                              isDirty ? "bg-amber-600 hover:bg-amber-700" : "bg-teal-700 hover:bg-teal-800"
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold disabled:opacity-60 ${
+                              isDirty
+                                ? "bg-amber-600 text-white hover:bg-amber-700"
+                                : "bg-accent-solid text-accent-fg hover:bg-accent-solid-hover"
                             }`}
                           >
                             <Save className="h-3 w-3" />
@@ -528,22 +668,28 @@ export default function SettingsPage() {
                         </div>
 
                         <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
-                          <div className="rounded-lg bg-white p-1.5 border border-slate-200">
-                            <div className="text-slate-500">Tiệm 1</div>
-                            <div className="font-mono font-bold text-teal-700">{draft.shop1_pct}%</div>
+                          <div className="rounded-lg border border-line bg-surface p-1.5">
+                            <div className="text-ink-muted">Tiệm 1</div>
+                            <div className="font-mono font-bold text-alloc-shop1">
+                              {draft.shop1_pct}%
+                            </div>
                           </div>
-                          <div className="rounded-lg bg-white p-1.5 border border-slate-200">
-                            <div className="text-slate-500">Tiệm 2</div>
-                            <div className="font-mono font-bold text-violet-700">{draft.shop2_pct}%</div>
+                          <div className="rounded-lg border border-line bg-surface p-1.5">
+                            <div className="text-ink-muted">Tiệm 2</div>
+                            <div className="font-mono font-bold text-alloc-shop2">
+                              {draft.shop2_pct}%
+                            </div>
                           </div>
-                          <div className="rounded-lg bg-white p-1.5 border border-slate-200">
-                            <div className="text-slate-500">Gia đình</div>
-                            <div className="font-mono font-bold text-sky-700">{draft.family_pct}%</div>
+                          <div className="rounded-lg border border-line bg-surface p-1.5">
+                            <div className="text-ink-muted">Gia đình</div>
+                            <div className="font-mono font-bold text-alloc-family">
+                              {draft.family_pct}%
+                            </div>
                           </div>
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="flex items-center justify-between text-[11px] text-slate-600">
+                          <label className="flex items-center justify-between text-[11px] text-ink-secondary">
                             <span>Tiệm 1 ({draft.shop1_pct}%)</span>
                             <input
                               type="range"
@@ -552,10 +698,10 @@ export default function SettingsPage() {
                               step={1}
                               value={draft.shop1_pct}
                               onChange={(e) => updateShop1Pct(cat.id, Number(e.target.value))}
-                              className="w-40 accent-teal-700"
+                              className="w-40"
                             />
                           </label>
-                          <label className="flex items-center justify-between text-[11px] text-slate-600">
+                          <label className="flex items-center justify-between text-[11px] text-ink-secondary">
                             <span>Tiệm 2 ({draft.shop2_pct}%)</span>
                             <input
                               type="range"
@@ -564,7 +710,7 @@ export default function SettingsPage() {
                               step={1}
                               value={draft.shop2_pct}
                               onChange={(e) => updateShop2Pct(cat.id, Number(e.target.value))}
-                              className="w-40 accent-violet-700"
+                              className="w-40 accent-violet-600"
                             />
                           </label>
                         </div>
@@ -578,7 +724,7 @@ export default function SettingsPage() {
         </section>
 
         {/* 2. Smart Categories */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -586,12 +732,12 @@ export default function SettingsPage() {
               onClick={() => toggleSection("categories")}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-ink-secondary">
                 <Tag className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900">Danh mục thông minh</h2>
-                <p className="text-[11px] text-slate-500">
+                <h2 className="text-sm font-bold text-ink">Danh mục thông minh</h2>
+                <p className="text-[11px] text-ink-muted">
                   {loading
                     ? "Đang tải..."
                     : `${activeCategoryCount}/${categories.length} danh mục đang bật`}
@@ -602,7 +748,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={openNewCategory}
-                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-2.5 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-xl bg-accent-solid px-2.5 py-1.5 text-xs font-bold text-accent-fg hover:bg-accent-solid-hover"
               >
                 <Plus className="h-3.5 w-3.5" /> Thêm
               </button>
@@ -611,7 +757,7 @@ export default function SettingsPage() {
                 aria-expanded={openSections.categories}
                 aria-label="Mở rộng danh mục thông minh"
                 onClick={() => toggleSection("categories")}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-ink-faint hover:bg-surface-muted"
               >
                 {openSections.categories ? (
                   <ChevronUp className="h-4 w-4" />
@@ -623,11 +769,11 @@ export default function SettingsPage() {
           </div>
 
           {openSections.categories ? (
-            <div className="mt-3 border-t border-slate-100 pt-2">
+            <div className="mt-3 border-t border-line-subtle pt-2">
               {loading ? (
-                <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-24 animate-pulse rounded-xl bg-surface-muted" />
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-line-subtle">
                   {categories.map((cat) => (
                     <div
                       key={cat.id}
@@ -640,12 +786,12 @@ export default function SettingsPage() {
                         onClick={() => openEditCategory(cat)}
                         className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink-secondary">
                           <CategoryIcon name={cat.icon} className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-bold text-slate-900">{cat.name}</div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="truncate text-xs font-bold text-ink">{cat.name}</div>
+                          <div className="text-[11px] text-ink-muted">
                             {cat.type === "income" ? "Thu" : "Chi"} · {ENTITY_LABELS[cat.default_entity]}
                             {cat.default_amortize_months > 1
                               ? ` · ${cat.default_amortize_months}T`
@@ -657,7 +803,7 @@ export default function SettingsPage() {
                         type="button"
                         onClick={() => toggleCategoryActive(cat)}
                         title={cat.is_active === false ? "Hiện lại" : "Ẩn danh mục"}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        className="rounded-lg p-1.5 text-ink-faint hover:bg-surface-muted hover:text-ink-secondary"
                       >
                         {cat.is_active === false ? (
                           <Eye className="h-4 w-4" />
@@ -674,7 +820,7 @@ export default function SettingsPage() {
         </section>
 
         {/* 3. Recurring rules */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -682,12 +828,12 @@ export default function SettingsPage() {
               onClick={() => toggleSection("recurring")}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-ink-secondary">
                 <CalendarClock className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900">Quản lý khoản định kỳ</h2>
-                <p className="text-[11px] text-slate-500">
+                <h2 className="text-sm font-bold text-ink">Quản lý khoản định kỳ</h2>
+                <p className="text-[11px] text-ink-muted">
                   {loading
                     ? "Đang tải..."
                     : `${activeRecurringCount}/${recurring.length} khoản đang bật`}
@@ -698,7 +844,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={openNewRecurring}
-                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-2.5 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-xl bg-accent-solid px-2.5 py-1.5 text-xs font-bold text-accent-fg hover:bg-accent-solid-hover"
               >
                 <Plus className="h-3.5 w-3.5" /> Thêm
               </button>
@@ -707,7 +853,7 @@ export default function SettingsPage() {
                 aria-expanded={openSections.recurring}
                 aria-label="Mở rộng quản lý khoản định kỳ"
                 onClick={() => toggleSection("recurring")}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-ink-faint hover:bg-surface-muted"
               >
                 {openSections.recurring ? (
                   <ChevronUp className="h-4 w-4" />
@@ -719,11 +865,11 @@ export default function SettingsPage() {
           </div>
 
           {openSections.recurring ? (
-            <div className="mt-3 border-t border-slate-100 pt-2">
+            <div className="mt-3 border-t border-line-subtle pt-2">
               {loading ? (
-                <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-24 animate-pulse rounded-xl bg-surface-muted" />
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-line-subtle">
                   {recurring.map((r) => (
                     <div
                       key={r.id}
@@ -737,11 +883,11 @@ export default function SettingsPage() {
                         className="flex min-w-0 flex-1 items-center gap-2 text-left"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                          <div className="flex items-center gap-1.5 font-bold text-ink">
                             <span className="truncate">{r.name}</span>
-                            <Pencil className="h-3 w-3 shrink-0 text-slate-300" />
+                            <Pencil className="h-3 w-3 shrink-0 text-ink-faint" />
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-ink-muted">
                             {formatVND(r.amount)} · {r.interval_months}T/lần · Kỳ tới {r.next_due_date}
                           </div>
                         </div>
@@ -749,7 +895,7 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => toggleRecurringActive(r)}
-                        className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                        className="shrink-0 rounded-lg border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-secondary hover:bg-surface-subtle"
                       >
                         {r.is_active ? "Tắt" : "Bật"}
                       </button>
@@ -765,45 +911,45 @@ export default function SettingsPage() {
       {/* Category Modal */}
       {catModalOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-backdrop sm:items-center"
           onClick={(e) => {
             if (e.target === e.currentTarget && !savingId) setCatModalOpen(false);
           }}
         >
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
+          <div className="w-full max-w-md rounded-t-3xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-ink">
                 {editingCat ? "Sửa danh mục" : "Thêm danh mục mới"}
               </h3>
               <button
                 type="button"
                 onClick={() => setCatModalOpen(false)}
-                className="rounded-full p-2 text-slate-400 hover:bg-slate-100"
+                className="rounded-full p-2 text-ink-faint hover:bg-surface-muted"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={submitCategory} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                   Tên danh mục
                 </label>
                 <input
                   type="text"
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900"
+                  className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 {!editingCat ? (
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-600">Loại</label>
+                    <label className="mb-1 block text-xs font-semibold text-ink-secondary">Loại</label>
                     <select
                       value={catType}
                       onChange={(e) => setCatType(e.target.value as "income" | "expense")}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                      className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                     >
                       <option value="expense">Chi</option>
                       <option value="income">Thu</option>
@@ -812,13 +958,13 @@ export default function SettingsPage() {
                 ) : null}
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Giỏ mặc định
                   </label>
                   <select
                     value={catEntity}
                     onChange={(e) => setCatEntity(e.target.value as EntityType)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     {(Object.keys(ENTITY_LABELS) as EntityType[]).map((k) => (
                       <option key={k} value={k}>
@@ -829,7 +975,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Chia mặc định (tháng)
                   </label>
                   <input
@@ -838,16 +984,16 @@ export default function SettingsPage() {
                     max={24}
                     value={catAmortize}
                     onChange={(e) => setCatAmortize(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Icon</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">Icon</label>
                   <select
                     value={catIcon}
                     onChange={(e) => setCatIcon(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     {AVAILABLE_ICON_OPTIONS.map((ic) => (
                       <option key={ic} value={ic}>
@@ -858,12 +1004,12 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <label className="flex items-center gap-2 text-xs font-semibold text-ink-secondary">
                 <input
                   type="checkbox"
                   checked={catAskShop}
                   onChange={(e) => setCatAskShop(e.target.checked)}
-                  className="h-4 w-4 accent-teal-700"
+                  className="h-4 w-4"
                 />
                 Hỏi chọn Tiệm 1 / Tiệm 2 khi nhập nhanh
               </label>
@@ -871,7 +1017,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingId === "cat-modal"}
-                className="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white"
+                className="w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-accent-fg hover:bg-accent-solid-hover disabled:opacity-60"
               >
                 {savingId === "cat-modal" ? "Đang lưu..." : "Lưu danh mục"}
               </button>
@@ -883,54 +1029,54 @@ export default function SettingsPage() {
       {/* Add / Edit Recurring Modal */}
       {recModalOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-backdrop sm:items-center"
           onClick={(e) => {
             if (e.target === e.currentTarget && !savingId) setRecModalOpen(false);
           }}
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-ink">
                 {editingRec ? "Sửa khoản định kỳ" : "Thêm khoản định kỳ"}
               </h3>
               <button
                 type="button"
                 onClick={() => setRecModalOpen(false)}
-                className="rounded-full p-2 text-slate-400 hover:bg-slate-100"
+                className="rounded-full p-2 text-ink-faint hover:bg-surface-muted"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={submitRecurring} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Tên khoản</label>
+                <label className="mb-1 block text-xs font-semibold text-ink-secondary">Tên khoản</label>
                 <input
                   type="text"
                   value={recName}
                   onChange={(e) => setRecName(e.target.value)}
                   placeholder="VD: Học phí con..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900"
+                  className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none placeholder:text-ink-faint focus:border-accent-ring focus:bg-surface"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Loại</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">Loại</label>
                   <select
                     value={recType}
                     onChange={(e) => handleRecTypeChange(e.target.value as "income" | "expense")}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     <option value="expense">Chi</option>
                     <option value="income">Thu</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Giỏ</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">Giỏ</label>
                   <select
                     value={recEntity}
                     onChange={(e) => setRecEntity(e.target.value as EntityType)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     {(Object.keys(ENTITY_LABELS) as EntityType[]).map((k) => (
                       <option
@@ -947,7 +1093,7 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">Danh mục</label>
                   <select
                     value={recCatId}
                     onChange={(e) => {
@@ -960,7 +1106,7 @@ export default function SettingsPage() {
                         }
                       }
                     }}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     {categories
                       .filter(
@@ -975,13 +1121,13 @@ export default function SettingsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Thanh toán
                   </label>
                   <select
                     value={recPaymentMethod}
                     onChange={(e) => setRecPaymentMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     <option value="bank">Chuyển khoản</option>
                     <option value="cash">Tiền mặt</option>
@@ -991,8 +1137,8 @@ export default function SettingsPage() {
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-600">Số tiền (VNĐ)</label>
-                  <span className="font-mono text-xs font-bold text-teal-700">
+                  <label className="text-xs font-semibold text-ink-secondary">Số tiền (VNĐ)</label>
+                  <span className="font-mono text-xs font-bold text-accent">
                     {formatVND(parsedRecAmount)}
                   </span>
                 </div>
@@ -1002,13 +1148,13 @@ export default function SettingsPage() {
                   value={recAmount}
                   onChange={(e) => setRecAmount(e.target.value.replace(/\D/g, ""))}
                   placeholder="3500000"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-bold text-slate-900"
+                  className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 font-bold text-ink outline-none placeholder:text-ink-faint focus:border-accent-ring focus:bg-surface"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Chu kỳ (T)
                   </label>
                   <input
@@ -1017,11 +1163,11 @@ export default function SettingsPage() {
                     max={24}
                     value={recInterval}
                     onChange={(e) => setRecInterval(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-2.5 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Chia P&L (T)
                   </label>
                   <input
@@ -1030,11 +1176,11 @@ export default function SettingsPage() {
                     max={24}
                     value={recAmortize}
                     onChange={(e) => setRecAmortize(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-2.5 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Ngày hàng T
                   </label>
                   <input
@@ -1043,27 +1189,27 @@ export default function SettingsPage() {
                     max={28}
                     value={recDay}
                     onChange={(e) => setRecDay(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-2.5 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                   Ngày đến hạn tiếp theo
                 </label>
                 <input
                   type="date"
                   value={recDue}
                   onChange={(e) => setRecDue(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900"
+                  className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={savingId === "rec-modal"}
-                className="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white"
+                className="w-full rounded-xl bg-accent-solid py-3 text-sm font-bold text-accent-fg hover:bg-accent-solid-hover disabled:opacity-60"
               >
                 {savingId === "rec-modal"
                   ? "Đang lưu..."

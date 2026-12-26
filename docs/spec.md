@@ -74,7 +74,7 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 
 | Endpoint | Phương thức | Chức năng |
 | --- | --- | --- |
-| `/api/v1/auth/login` | `POST` | Đăng nhập (kèm sliding-window rate limit theo IP + tài khoản), cấp cookie `fam_session`. |
+| `/api/v1/auth/login` | `POST` | Đăng nhập (kèm sliding-window rate limit theo IP + tài khoản), cấp cookie `fam_session` và trả kèm `user.theme` đã lưu. |
 | `/api/v1/auth/logout` | `POST` | Xóa cookie phiên. |
 | `/api/v1/auth/me` | `GET` | Lấy thông tin user từ JWT cookie (0 query DB). |
 | `/api/v1/bootstrap` | `GET` | Tải danh mục (kèm `is_active` để UI nhập nhanh lọc active và sheet sửa giữ được danh mục cũ đã ẩn), quy tắc chia, 5 giao dịch hôm nay (`?lite=1` bỏ qua `recent_today`). |
@@ -89,6 +89,7 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 | `/api/v1/settings/categories/[id]` | `PATCH` | Sửa / ẩn / hiện danh mục (tự tạo rule `50/0/50` nếu chuyển sang `shared`). |
 | `/api/v1/settings/allocations/[categoryId]` | `PUT` | Cập nhật tỷ lệ `%` chia giỏ `shared` (bắt buộc tổng = `100`). |
 | `/api/v1/settings/app` | `PATCH` | Cập nhật tham số trong `app_settings`. |
+| `/api/v1/settings/theme` | `GET`, `PUT` | Đọc và lưu tông màu giao diện riêng theo tài khoản (`user_theme:<user_id>` trong `app_settings`). |
 | `/api/v1/babysitter*` | `GET`, `POST`, `DELETE` | Endpoint legacy chấm công / thanh toán đón con. |
 
 ---
@@ -99,7 +100,7 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 2. **`/shift-close` — Chốt ca cuối ngày:** Chọn Tiệm 1 / Tiệm 2, nhập Tiền mặt + Chuyển khoản, tách ước lượng Móng / Mi / Gội (cảnh báo khi lệch > 50.000đ), hiển thị các ca đã chốt trong ngày để tránh nhập đúp.
 3. **`/dashboard` — Báo cáo Lỗ / Lãi:** Bộ chọn tháng + nút về `Tháng này`, thẻ Tích lũy ròng kèm % MoM, 3 thẻ P&L có drawer drill-down (lọc Tất cả/Chi/Thu, xem ghi chú, phân trang `Xem thêm`, chạm để sửa), khối dòng tiền thực TM/CK + nút mở sổ giao dịch, hộp cảnh báo Quỹ giữ chỗ, Top 5 chi tiêu.
 4. **`/tasks` — Khoản định kỳ:** Tóm tắt số khoản quá hạn/sắp đến hạn, xác nhận 1 chạm và sửa số tiền thực tế (có preview `formatVND`).
-5. **`/settings` — Cài đặt hệ thống:** Thanh trượt 0–100% chia giỏ `shared` đối xứng (nút chuyển trạng thái `Lưu thay đổi` khi có chỉnh sửa), quản lý danh mục (thêm/sửa/ẩn-hiện), quản lý khoản định kỳ (thêm/sửa/bật-tắt).
+5. **`/settings` — Cài đặt hệ thống:** Mục **Giao diện & Tông màu** (8 bảng màu tâm trạng gồm 6 tông sáng + 2 tông tối dịu mắt, đổi tức thì và lưu riêng từng tài khoản), thanh trượt 0–100% chia giỏ `shared` đối xứng (nút chuyển trạng thái `Lưu thay đổi` khi có chỉnh sửa), quản lý danh mục (thêm/sửa/ẩn-hiện), quản lý khoản định kỳ (thêm/sửa/bật-tắt).
 6. **`/login` — Đăng nhập:** Chọn nhanh `Vợ` / `Chồng` và nhập mật khẩu.
 
 ---
@@ -125,4 +126,5 @@ Mục này dùng để liệt kê và mở rộng các spec nhỏ khi bổ sung 
 | `SPEC-001` | Core Ledger, Allocation & 2-Shop PWA | Đã triển khai | Tài liệu chính ở các mục 1–7 phía trên |
 | `SPEC-002` | Hardening Serverless Pool, Error Handling & Mobile UX Polish | Đã triển khai | Commit `33f51f3`, `1b462b1` (chi tiết trong [CHANGELOG.md](../CHANGELOG.md)) |
 | `SPEC-003` | Bảo mật DB/HTTP, Toàn vẹn API & Cải tiến UX Nhập nhanh | Đã triển khai | [SPEC-003-security-hardening-and-ux-polish.md](specs/SPEC-003-security-hardening-and-ux-polish.md) |
+| `SPEC-004` | Cài đặt chọn Màu / Tông giao diện theo tâm trạng (Mood Themes) | Đã triển khai | [SPEC-004-mood-themes.md](specs/SPEC-004-mood-themes.md) |
 | _Template_ | Mẫu tạo spec con mới | — | [\_template.md](specs/_template.md) |

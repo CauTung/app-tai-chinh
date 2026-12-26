@@ -63,8 +63,8 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
 };
 
 export const ENTITY_BADGE_CLASSES: Record<EntityType, string> = {
-  family: "bg-sky-50 text-sky-700 border-sky-200",
-  shop1: "bg-violet-50 text-violet-700 border-violet-200",
-  shop2: "bg-teal-50 text-teal-700 border-teal-200",
-  shared: "bg-amber-50 text-amber-700 border-amber-200",
+  family: "entity-badge-family",
+  shop1: "entity-badge-shop1",
+  shop2: "entity-badge-shop2",
+  shared: "entity-badge-shared",
 };

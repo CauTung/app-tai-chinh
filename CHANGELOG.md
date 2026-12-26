@@ -11,6 +11,11 @@ Tài liệu ghi nhận các thay đổi đáng chú ý của dự án **Sổ Thu
 - **Rate limit đăng nhập (`src/lib/rate-limit.ts`, `POST /api/v1/auth/login`):** Thêm sliding-window rate limiter theo IP + tài khoản (tối đa 8 lần sai / 15 phút, trả `429` kèm `Retry-After`).
 
 ### Added
+- **Cài đặt Màu / Tông giao diện theo tâm trạng (`SPEC-004`):**
+  - Thêm 8 bảng màu preset (6 tông sáng: `Xanh Ngọc`, `Hồng Phấn`, `Tím Lavender`, `Kem Đào`, `Xanh Matcha`, `Xanh Biển` và 2 tông tối dịu mắt: `Đêm Đầy Sao`, `Tím Hoàng Hôn`) trong mục accordion **Giao diện & Tông màu** ở `/settings`.
+  - Đồng bộ riêng theo từng tài khoản (`Vợ` / `Chồng`) qua API `GET/PUT /api/v1/settings/theme` lưu vào `app_settings` (`user_theme:<user_id>`, không cần migration DB) và trả kèm khi đăng nhập (`POST /api/v1/auth/login`).
+  - Hỗ trợ chống nhấp nháy (FOUC-free) qua inline init script + `localStorage` (`fam_theme`), tự cập nhật `color-scheme` / `<meta name="theme-color">` cho PWA, đồng bộ đa tab (`storage` event), và chuyển toàn bộ 6 màn hình cùng component dùng chung sang semantic theme tokens trong `globals.css`.
+  - Bổ sung unit test cho `src/lib/theme.ts` (`src/lib/__tests__/theme.test.ts`).
 - **Script kiểm tra DB chỉ-đọc (`npm run db:audit`, `src/db/audit.ts`):** Kiểm tra toàn vẹn Zero-Drift, RLS/quyền `anon`, index/constraint, bất thường dữ liệu và thống kê bảng trong giao dịch `READ ONLY`.
 - **Unit tests bổ sung:** Thêm test cho rate limiter (`src/lib/__tests__/rate-limit.test.ts`) và bộ parse tham số ngày/tháng (`src/lib/__tests__/api-response.test.ts`).
 - **Tài liệu dự án:** Chuẩn hóa quy trình Spec-Driven Development (`docs/spec.md`, `docs/specs/SPEC-003-security-hardening-and-ux-polish.md`, `docs/specs/_template.md`, `CHANGELOG.md`, `AGENTS.md`).

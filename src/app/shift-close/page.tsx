@@ -167,7 +167,7 @@ export default function ShiftClosePage() {
     <AppShell title="Chốt ca cuối ngày" userDisplayName={userDisplay}>
       <form onSubmit={handleSubmit} className="space-y-3.5">
         {/* Shop + date selector */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -181,8 +181,8 @@ export default function ShiftClosePage() {
                 onClick={() => setEntity(s.key)}
                 className={`rounded-xl border py-3 text-sm font-bold transition-all ${
                   entity === s.key
-                    ? "border-teal-700 bg-teal-700 text-white shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700"
+                    ? "border-accent-solid bg-accent-solid text-accent-fg shadow-xs"
+                    : "border-line bg-surface-subtle text-ink-secondary"
                 }`}
               >
                 {s.label}
@@ -191,7 +191,7 @@ export default function ShiftClosePage() {
           </div>
 
           <div className="mt-3">
-            <label className="mb-1 block text-xs font-semibold text-slate-500">Ngày chốt ca</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-muted">Ngày chốt ca</label>
             <input
               type="date"
               value={txnDate}
@@ -207,12 +207,12 @@ export default function ShiftClosePage() {
                 }
                 setTxnDate(next);
               }}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
             />
           </div>
 
           {selectedShopClosedTotal > 0 ? (
-            <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <div className="mt-2.5 rounded-xl border border-warn-border bg-warn-bg px-3 py-2 text-xs text-warn-text">
               {entity === "shop1" ? "Tiệm 1" : "Tiệm 2"} đã chốt{" "}
               <span className="font-mono font-bold">{formatVND(selectedShopClosedTotal)}</span>{" "}
               trong ngày {txnDate} (kiểm tra danh sách bên dưới trước khi chốt thêm).
@@ -242,24 +242,24 @@ export default function ShiftClosePage() {
         />
 
         {/* Total summary */}
-        <div className="flex items-center justify-between rounded-2xl bg-teal-700 px-4 py-3.5 text-white shadow-sm">
+        <div className="theme-hero-card flex items-center justify-between rounded-2xl px-4 py-3.5 shadow-sm">
           <span className="text-sm font-semibold">Tổng doanh thu ca</span>
           <span className="font-mono text-xl font-bold">{formatVND(totalRevenue)}</span>
         </div>
 
         {/* Optional service breakdown */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
           <button
             type="button"
             onClick={() => setShowBreakdown((v) => !v)}
-            className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-600"
+            className="flex w-full items-center justify-between text-left text-xs font-semibold text-ink-secondary"
           >
             <span>Tách ước lượng Móng / Mi / Gội (tùy chọn)</span>
             {showBreakdown ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
 
           {showBreakdown ? (
-            <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
+            <div className="mt-3 space-y-2.5 border-t border-line-subtle pt-3">
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { label: "Móng", val: nailDigits, set: setNailDigits },
@@ -267,7 +267,7 @@ export default function ShiftClosePage() {
                   { label: "Gội", val: washDigits, set: setWashDigits },
                 ].map((item) => (
                   <div key={item.label}>
-                    <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                       {item.label} {multiplier ? "(k)" : "(đ)"}
                     </label>
                     <input
@@ -276,27 +276,27 @@ export default function ShiftClosePage() {
                       value={item.val}
                       onChange={(e) => item.set(e.target.value.replace(/\D/g, ""))}
                       placeholder="0"
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-2 font-semibold text-slate-900 outline-none focus:border-teal-600"
+                      className="w-full rounded-xl border border-line bg-surface-subtle px-2.5 py-2 font-semibold text-ink outline-none focus:border-accent-ring focus:bg-surface"
                     />
                   </div>
                 ))}
               </div>
               {breakdownTotal > 0 ? (
-                <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                <div className="rounded-xl bg-surface-subtle px-3 py-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Tổng ước lượng mảng:</span>
+                    <span className="text-ink-muted">Tổng ước lượng mảng:</span>
                     <span
                       className={`font-semibold ${
                         totalRevenue > 0 && Math.abs(breakdownTotal - totalRevenue) > 50000
-                          ? "text-amber-600"
-                          : "text-slate-700"
+                          ? "text-warn-muted"
+                          : "text-ink-secondary"
                       }`}
                     >
                       {formatVND(breakdownTotal)}
                     </span>
                   </div>
                   {totalRevenue > 0 && Math.abs(breakdownTotal - totalRevenue) > 50000 ? (
-                    <div className="mt-1 text-[11px] text-amber-700">
+                    <div className="mt-1 text-[11px] text-warn-muted">
                       {breakdownTotal < totalRevenue
                         ? `Còn thiếu ${formatVND(totalRevenue - breakdownTotal)} so với tổng doanh thu ca`
                         : `Vượt ${formatVND(breakdownTotal - totalRevenue)} so với tổng doanh thu ca`}
@@ -308,33 +308,33 @@ export default function ShiftClosePage() {
           ) : null}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-          <label className="mb-1 block text-xs font-semibold text-slate-500">Ghi chú ca</label>
+        <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
+          <label className="mb-1 block text-xs font-semibold text-ink-muted">Ghi chú ca</label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="VD: Cuối tuần đông khách..."
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+            className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none placeholder:text-ink-faint focus:border-accent-ring focus:bg-surface"
           />
         </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-2xl bg-teal-700 py-4 text-base font-bold text-white shadow-sm hover:bg-teal-800 disabled:opacity-60"
+          className="w-full rounded-2xl bg-accent-solid py-4 text-base font-bold text-accent-fg shadow-sm hover:bg-accent-solid-hover disabled:opacity-60"
         >
           {submitting ? "Đang chốt ca..." : "Chốt ca & Ghi doanh thu"}
         </button>
 
         {lastResult ? (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-teal-200 bg-teal-50 p-3.5 text-xs text-teal-900">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-teal-700" />
+          <div className="flex items-center gap-2.5 rounded-2xl border border-accent-soft-border bg-accent-soft p-3.5 text-xs text-accent-soft-fg">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" />
             <div>
               <div className="font-bold">
                 Đã ghi nhận {formatVND(lastResult.total_revenue)}
               </div>
-              <div className="text-teal-700">
+              <div className="opacity-90">
                 Tạo {lastResult.created_transaction_ids.length} giao dịch doanh thu (Mã:{" "}
                 {lastResult.created_transaction_ids.join(", ")})
               </div>
@@ -343,44 +343,44 @@ export default function ShiftClosePage() {
         ) : null}
 
         {/* Shifts already closed on selected date */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <section className="rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-ink-muted">
               Đã chốt ngày {txnDate}
             </h2>
-            <span className="text-[11px] text-slate-400">Chạm để sửa / xóa</span>
+            <span className="text-[11px] text-ink-faint">Chạm để sửa / xóa</span>
           </div>
 
           {loadingShifts ? (
-            <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-12 animate-pulse rounded-xl bg-surface-muted" />
           ) : dayShifts.length === 0 ? (
-            <p className="py-3 text-center text-xs text-slate-400">
+            <p className="py-3 text-center text-xs text-ink-faint">
               Chưa có ca nào được chốt trong ngày này.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line-subtle">
               {dayShifts.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setEditingTxn(s)}
-                  className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-surface-subtle"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900">
+                    <div className="text-xs font-bold text-ink">
                       {ENTITY_LABELS[s.entity]} ·{" "}
                       {s.payment_method === "cash" ? "Tiền mặt" : "Chuyển khoản"}
                     </div>
-                    <div className="truncate text-[11px] text-slate-500">
+                    <div className="truncate text-[11px] text-ink-muted">
                       {s.created_by}
                       {s.note ? ` · ${s.note}` : ""}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="font-mono text-xs font-bold text-teal-700">
+                    <span className="font-mono text-xs font-bold text-income">
                       +{formatVND(s.amount)}
                     </span>
-                    <Pencil className="h-3.5 w-3.5 text-slate-300" />
+                    <Pencil className="h-3.5 w-3.5 text-ink-faint" />
                   </div>
                 </button>
               ))}

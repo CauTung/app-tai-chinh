@@ -143,23 +143,23 @@ function EditTransactionForm({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-backdrop sm:items-center"
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-slate-900">Sửa giao dịch</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-base font-bold text-ink">Sửa giao dịch</h3>
+            <p className="text-xs text-ink-muted">
               Nhập bởi {transaction.created_by} · {transaction.txn_date}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-2 text-ink-faint hover:bg-surface-muted hover:text-ink-secondary"
           >
             <X className="h-5 w-5" />
           </button>
@@ -168,10 +168,10 @@ function EditTransactionForm({
         <form onSubmit={handleSave} className="space-y-3">
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="text-xs font-semibold text-ink-secondary">
                 Số tiền nguyên (VNĐ)
               </label>
-              <span className="font-mono text-xs font-bold text-teal-700">
+              <span className="font-mono text-xs font-bold text-accent">
                 {formatVND(parsedAmount)}
               </span>
             </div>
@@ -180,27 +180,27 @@ function EditTransactionForm({
               inputMode="numeric"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ""))}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-bold text-slate-900 outline-none focus:border-teal-600"
+              className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2.5 font-bold text-ink outline-none focus:border-accent-ring focus:bg-surface"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Ngày</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-secondary">Ngày</label>
               <input
                 type="date"
                 value={txnDate}
                 onChange={(e) => setTxnDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Loại</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-secondary">Loại</label>
               <select
                 value={type}
                 onChange={(e) => handleTypeChange(e.target.value as TransactionType)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
               >
                 <option value="expense">Chi</option>
                 <option value="income">Thu</option>
@@ -211,7 +211,7 @@ function EditTransactionForm({
 
           {type !== "transfer" ? (
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Danh mục</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-secondary">Danh mục</label>
               <select
                 value={categoryId}
                 onChange={(e) => {
@@ -222,7 +222,7 @@ function EditTransactionForm({
                     if (found) setEntity(found.default_entity);
                   }
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
               >
                 <option value="">-- Chọn danh mục --</option>
                 {filteredCategories.map((c) => (
@@ -237,11 +237,11 @@ function EditTransactionForm({
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Thực thể / Giỏ</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-secondary">Thực thể / Giỏ</label>
               <select
                 value={entity}
                 onChange={(e) => setEntity(e.target.value as EntityType)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
               >
                 {(Object.keys(ENTITY_LABELS) as EntityType[]).map((key) => (
                   <option
@@ -256,11 +256,11 @@ function EditTransactionForm({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Thanh toán</label>
+              <label className="mb-1 block text-xs font-semibold text-ink-secondary">Thanh toán</label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+                className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
               >
                 <option value="cash">Tiền mặt</option>
                 <option value="bank">Chuyển khoản</option>
@@ -270,7 +270,7 @@ function EditTransactionForm({
 
           {type !== "transfer" ? (
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">
+              <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                 Chia đều cho số tháng (1–24)
               </label>
               <div className="flex items-center gap-1.5">
@@ -281,8 +281,8 @@ function EditTransactionForm({
                     onClick={() => setAmortizeMonths(m)}
                     className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
                       amortizeMonths === m
-                        ? "border-teal-700 bg-teal-700 text-white"
-                        : "border-slate-200 bg-white text-slate-700"
+                        ? "border-accent-solid bg-accent-solid text-accent-fg"
+                        : "border-line bg-surface-subtle text-ink-secondary"
                     }`}
                   >
                     {m}T
@@ -298,20 +298,20 @@ function EditTransactionForm({
                     const v = Number(e.target.value);
                     if (Number.isInteger(v) && v >= 1 && v <= 24) setAmortizeMonths(v);
                   }}
-                  className="w-14 rounded-xl border border-slate-200 px-2 py-2 text-center text-xs font-bold text-slate-900 outline-none focus:border-teal-600"
+                  className="w-14 rounded-xl border border-line bg-surface-subtle px-2 py-2 text-center text-xs font-bold text-ink outline-none focus:border-accent-ring focus:bg-surface"
                 />
               </div>
             </div>
           ) : null}
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Ghi chú</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-secondary">Ghi chú</label>
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ghi chú thêm..."
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
+              className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none placeholder:text-ink-faint focus:border-accent-ring focus:bg-surface"
             />
           </div>
 
@@ -322,8 +322,8 @@ function EditTransactionForm({
               onClick={handleDelete}
               className={`flex items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-sm font-semibold disabled:opacity-60 ${
                 confirmDelete
-                  ? "border-rose-600 bg-rose-600 text-white hover:bg-rose-700"
-                  : "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                  ? "border-expense-solid bg-expense-solid text-white hover:bg-expense-solid-hover"
+                  : "border-danger-border bg-danger-bg text-danger-text hover:bg-danger-bg-hover"
               }`}
             >
               <Trash2 className="h-4 w-4" />
@@ -332,7 +332,7 @@ function EditTransactionForm({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+              className="flex-1 rounded-xl bg-accent-solid px-4 py-3 text-sm font-semibold text-accent-fg hover:bg-accent-solid-hover disabled:opacity-60"
             >
               {saving ? "Đang lưu..." : "Lưu thay đổi"}
             </button>

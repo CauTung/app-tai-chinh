@@ -48,10 +48,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             role="status"
             className={`pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium shadow-lg transition-all ${
               t.tone === "success"
-                ? "bg-teal-700 text-white"
+                ? "bg-accent-solid text-accent-fg"
                 : t.tone === "error"
-                  ? "bg-rose-600 text-white"
-                  : "bg-slate-800 text-white"
+                  ? "bg-expense-solid text-white"
+                  : "bg-ink-bg text-ink-fg"
             }`}
           >
             {t.message}

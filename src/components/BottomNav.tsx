@@ -18,7 +18,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-chrome backdrop-blur-md"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         {NAV_ITEMS.map((item) => {
@@ -29,7 +29,7 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium transition-colors ${
-                active ? "text-teal-700" : "text-slate-500 hover:text-slate-800"
+                active ? "text-accent" : "text-ink-muted hover:text-ink"
               }`}
             >
               <Icon className={`h-5 w-5 ${active ? "stroke-[2.3]" : "stroke-[1.8]"}`} />

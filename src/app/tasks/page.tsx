@@ -159,21 +159,21 @@ export default function TasksPage() {
     <AppShell title="Khoản định kỳ" userDisplayName={userDisplay}>
       <div className="space-y-4">
         {/* Recurring list */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
           <div className="mb-3 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent">
               <CalendarClock className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Khoản thu / chi định kỳ</h2>
-              <p className="text-[11px] text-slate-500">
+              <h2 className="text-sm font-bold text-ink">Khoản thu / chi định kỳ</h2>
+              <p className="text-[11px] text-ink-muted">
                 Xác nhận 1 chạm khi đến kỳ (có thể sửa số tiền thực tế)
               </p>
             </div>
           </div>
 
           {dueSummary.count > 0 ? (
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <div className="mb-3 flex items-center justify-between rounded-xl border border-warn-border bg-warn-bg px-3 py-2 text-xs text-warn-text">
               <span>
                 {dueSummary.overdueCount > 0
                   ? `${dueSummary.overdueCount} khoản quá hạn · `
@@ -181,7 +181,7 @@ export default function TasksPage() {
                 {dueSummary.count} khoản cần xử lý
               </span>
               {dueSummary.dueExpenses > 0 ? (
-                <span className="font-mono font-bold text-rose-700">
+                <span className="font-mono font-bold text-expense">
                   Chi: {formatVND(dueSummary.dueExpenses)}
                 </span>
               ) : null}
@@ -191,11 +191,11 @@ export default function TasksPage() {
           {loading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100" />
+                <div key={i} className="h-16 animate-pulse rounded-xl bg-surface-muted" />
               ))}
             </div>
           ) : loadError && recurring.length === 0 ? (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-xs text-danger-text">
               <span>{loadError}</span>
               <button
                 type="button"
@@ -203,14 +203,14 @@ export default function TasksPage() {
                   setLoading(true);
                   void loadAll();
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 font-bold text-white"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-expense-solid px-2.5 py-1.5 font-bold text-white"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Thử lại
               </button>
             </div>
           ) : recurring.length === 0 ? (
-            <p className="py-4 text-center text-xs text-slate-400">
+            <p className="py-4 text-center text-xs text-ink-faint">
               Chưa có khoản định kỳ nào. Thêm trong mục Cài đặt.
             </p>
           ) : (
@@ -218,16 +218,16 @@ export default function TasksPage() {
               {recurring.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-3"
+                  className="rounded-xl border border-line bg-surface-subtle p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 shadow-2xs">
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-ink-secondary shadow-2xs">
                         <CategoryIcon name={item.category_icon} className="h-4 w-4" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900">{item.name}</div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                        <div className="text-xs font-bold text-ink">{item.name}</div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
                           <span>{ENTITY_LABELS[item.entity]}</span>
                           <span>· Kỳ tới: {item.next_due_date}</span>
                           {item.interval_months > 1 ? (
@@ -240,10 +240,10 @@ export default function TasksPage() {
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         item.status === "overdue"
-                          ? "bg-rose-100 text-rose-700"
+                          ? "bg-danger-pill-bg text-danger-pill-text"
                           : item.status === "due_soon"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-slate-200 text-slate-700"
+                            ? "bg-warn-pill-bg text-warn-pill-text"
+                            : "bg-surface-muted text-ink-secondary"
                       }`}
                     >
                       {item.status === "overdue"
@@ -254,10 +254,10 @@ export default function TasksPage() {
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-200/70 pt-2">
+                  <div className="mt-2.5 flex items-center justify-between border-t border-line-subtle pt-2">
                     <span
                       className={`font-mono text-sm font-extrabold ${
-                        item.type === "income" ? "text-teal-700" : "text-rose-600"
+                        item.type === "income" ? "text-income" : "text-expense"
                       }`}
                     >
                       {item.type === "income" ? "+" : "-"}
@@ -267,7 +267,7 @@ export default function TasksPage() {
                     <button
                       type="button"
                       onClick={() => openConfirmRecurring(item)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800"
+                      className="inline-flex items-center gap-1 rounded-xl bg-accent-solid px-3 py-1.5 text-xs font-bold text-accent-fg hover:bg-accent-solid-hover"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Xác nhận đã {item.type === "income" ? "thu" : "chi"}
@@ -283,21 +283,21 @@ export default function TasksPage() {
       {/* Confirm recurring modal */}
       {confirmItem ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-backdrop sm:items-center"
           onClick={(e) => {
             if (e.target === e.currentTarget && !confirming) setConfirmItem(null);
           }}
         >
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
+          <div className="w-full max-w-md rounded-t-3xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Xác nhận khoản định kỳ</h3>
-                <p className="text-xs text-slate-500">{confirmItem.name}</p>
+                <h3 className="text-base font-bold text-ink">Xác nhận khoản định kỳ</h3>
+                <p className="text-xs text-ink-muted">{confirmItem.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setConfirmItem(null)}
-                className="rounded-full p-2 text-slate-400 hover:bg-slate-100"
+                className="rounded-full p-2 text-ink-faint hover:bg-surface-muted"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -306,10 +306,10 @@ export default function TasksPage() {
             <form onSubmit={handleConfirmRecurring} className="space-y-3">
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-600">
+                  <label className="text-xs font-semibold text-ink-secondary">
                     Số tiền thực tế (VNĐ)
                   </label>
-                  <span className="font-mono text-xs font-bold text-teal-700">
+                  <span className="font-mono text-xs font-bold text-accent">
                     {formatVND(parsedConfirmAmount)}
                   </span>
                 </div>
@@ -318,28 +318,28 @@ export default function TasksPage() {
                   inputMode="numeric"
                   value={confirmAmount}
                   onChange={(e) => setConfirmAmount(e.target.value.replace(/\D/g, ""))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-bold text-slate-900"
+                  className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2.5 font-bold text-ink outline-none focus:border-accent-ring focus:bg-surface"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Ngày</label>
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">Ngày</label>
                   <input
                     type="date"
                     value={confirmDate}
                     onChange={(e) => setConfirmDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-ink-secondary">
                     Phương thức
                   </label>
                   <select
                     value={confirmMethod}
                     onChange={(e) => setConfirmMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900"
+                    className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                   >
                     <option value="bank">Chuyển khoản</option>
                     <option value="cash">Tiền mặt</option>
@@ -348,19 +348,19 @@ export default function TasksPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Ghi chú</label>
+                <label className="mb-1 block text-xs font-semibold text-ink-secondary">Ghi chú</label>
                 <input
                   type="text"
                   value={confirmNote}
                   onChange={(e) => setConfirmNote(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900"
+                  className="w-full rounded-xl border border-line bg-surface-subtle px-3 py-2 text-ink outline-none focus:border-accent-ring focus:bg-surface"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={confirming}
-                className="w-full rounded-xl bg-teal-700 py-3.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+                className="w-full rounded-xl bg-accent-solid py-3.5 text-sm font-bold text-accent-fg hover:bg-accent-solid-hover disabled:opacity-60"
               >
                 {confirming ? "Đang lưu..." : "Ghi sổ & Đẩy kỳ tiếp theo"}
               </button>

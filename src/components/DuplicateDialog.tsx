@@ -41,29 +41,29 @@ export function DuplicateDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-backdrop p-4 sm:items-center"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onCancel();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-5 shadow-xl">
         <div className="mb-3 flex items-start gap-3">
-          <div className="rounded-full bg-amber-100 p-2 text-amber-600">
+          <div className="rounded-full bg-warn-pill-bg p-2 text-warn-muted">
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Nghi ngờ nhập trùng</h3>
-            <p className="mt-1 text-sm text-slate-600">{message}</p>
+            <h3 className="text-base font-bold text-ink">Nghi ngờ nhập trùng</h3>
+            <p className="mt-1 text-sm text-ink-secondary">{message}</p>
           </div>
         </div>
 
         {existing ? (
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-slate-700">
+          <div className="mb-4 rounded-xl border border-warn-border bg-warn-bg p-3 text-xs text-ink-secondary">
             <div className="flex items-center justify-between font-semibold">
-              <span>{existing.category_name}</span>
-              <span className="text-rose-600">{formatVND(existing.amount)}</span>
+              <span className="text-ink">{existing.category_name}</span>
+              <span className="text-expense">{formatVND(existing.amount)}</span>
             </div>
-            <div className="mt-1 text-slate-500">
+            <div className="mt-1 text-ink-muted">
               Người nhập: {existing.created_by} · Lúc {existing.created_at.slice(11, 16)}
             </div>
             {existing.note ? <div className="mt-1 italic">“{existing.note}”</div> : null}
@@ -75,7 +75,7 @@ export function DuplicateDialog({
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink-secondary hover:bg-surface-subtle"
           >
             Hủy, không lưu
           </button>
