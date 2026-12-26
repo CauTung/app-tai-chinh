@@ -100,7 +100,7 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 2. **`/shift-close` — Chốt ca cuối ngày:** Chọn Tiệm 1 / Tiệm 2, nhập Tiền mặt + Chuyển khoản, tách ước lượng Móng / Mi / Gội (cảnh báo khi lệch > 50.000đ), hiển thị các ca đã chốt trong ngày để tránh nhập đúp.
 3. **`/dashboard` — Báo cáo Lỗ / Lãi:** Bộ chọn tháng + nút về `Tháng này`, thẻ Tích lũy ròng kèm % MoM, 3 thẻ P&L có drawer drill-down (lọc Tất cả/Chi/Thu, xem ghi chú, phân trang `Xem thêm`, chạm để sửa), khối dòng tiền thực TM/CK + nút mở sổ giao dịch, hộp cảnh báo Quỹ giữ chỗ, Top 5 chi tiêu.
 4. **`/tasks` — Khoản định kỳ:** Tóm tắt số khoản quá hạn/sắp đến hạn, xác nhận 1 chạm và sửa số tiền thực tế (có preview `formatVND`).
-5. **`/settings` — Cài đặt hệ thống:** Mục **Giao diện & Tông màu** (8 bảng màu tâm trạng gồm 6 tông sáng + 2 tông tối dịu mắt, đổi tức thì và lưu riêng từng tài khoản), thanh trượt 0–100% chia giỏ `shared` đối xứng (nút chuyển trạng thái `Lưu thay đổi` khi có chỉnh sửa), quản lý danh mục (thêm/sửa/ẩn-hiện), quản lý khoản định kỳ (thêm/sửa/bật-tắt).
+5. **`/settings` — Cài đặt hệ thống:** Mục **Giao diện & Tông màu** (10 bảng màu tâm trạng gồm 6 tông sáng + 4 tông tối/vũ trụ trong đó có `Galaxy Mây Sao` và `Galaxy Ngân Hà`, đổi tức thì và lưu riêng từng tài khoản), thanh trượt 0–100% chia giỏ `shared` đối xứng (nút chuyển trạng thái `Lưu thay đổi` khi có chỉnh sửa), quản lý danh mục (thêm/sửa/ẩn-hiện), quản lý khoản định kỳ (thêm/sửa/bật-tắt).
 6. **`/login` — Đăng nhập:** Chọn nhanh `Vợ` / `Chồng` và nhập mật khẩu.
 
 ---

@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Save,
   SlidersHorizontal,
+  Sparkles,
   Tag,
   X,
 } from "lucide-react";
@@ -538,10 +539,10 @@ export default function SettingsPage() {
                       <div
                         className="theme-swatch-preview mb-2 flex h-11 w-full items-center justify-between rounded-lg border px-2 py-1.5"
                         style={{
-                          backgroundColor: preset.swatches.page,
+                          background: preset.swatches.previewBg ?? preset.swatches.page,
                           borderColor:
                             preset.mode === "dark"
-                              ? "rgba(255,255,255,0.12)"
+                              ? "rgba(255,255,255,0.14)"
                               : "rgba(15,23,42,0.08)",
                         }}
                       >
@@ -563,7 +564,9 @@ export default function SettingsPage() {
                             className="h-4 w-4 rounded-full shadow-2xs"
                             style={{ backgroundColor: preset.swatches.accent }}
                           />
-                          {preset.mode === "dark" ? (
+                          {preset.atmosphere === "cosmic" ? (
+                            <Sparkles className="h-2.5 w-2.5 text-amber-300" aria-hidden="true" />
+                          ) : preset.mode === "dark" ? (
                             <Moon className="h-2.5 w-2.5 text-slate-300" aria-hidden="true" />
                           ) : null}
                         </div>

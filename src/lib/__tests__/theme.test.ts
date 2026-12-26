@@ -12,16 +12,21 @@ import {
 } from "../theme";
 
 describe("theme presets and helpers", () => {
-  it("exposes 8 unique mood themes including 6 light and 2 dark presets", () => {
-    expect(THEME_IDS).toHaveLength(8);
-    expect(THEME_PRESETS).toHaveLength(8);
-    expect(new Set(THEME_PRESETS.map((p) => p.id)).size).toBe(8);
+  it("exposes 10 unique mood themes including 6 light and 4 dark/cosmic presets", () => {
+    expect(THEME_IDS).toHaveLength(10);
+    expect(THEME_PRESETS).toHaveLength(10);
+    expect(new Set(THEME_PRESETS.map((p) => p.id)).size).toBe(10);
 
     const lightThemes = THEME_PRESETS.filter((p) => p.mode === "light");
     const darkThemes = THEME_PRESETS.filter((p) => p.mode === "dark");
+    const cosmicThemes = THEME_PRESETS.filter((p) => p.atmosphere === "cosmic");
     expect(lightThemes).toHaveLength(6);
-    expect(darkThemes).toHaveLength(2);
-    expect(darkThemes.map((p) => p.id)).toEqual(["midnight", "plum"]);
+    expect(darkThemes).toHaveLength(4);
+    expect(darkThemes.map((p) => p.id)).toEqual(["midnight", "plum", "galaxy", "nebula"]);
+    expect(cosmicThemes.map((p) => p.id)).toEqual(["galaxy", "nebula"]);
+    for (const preset of cosmicThemes) {
+      expect(preset.swatches.previewBg).toBeTruthy();
+    }
   });
 
   it("validates and resolves theme ids safely with teal fallback", () => {

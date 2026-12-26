@@ -35,7 +35,7 @@ export function AppShell({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-page">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-chrome px-4 py-3 backdrop-blur-md">
         <div>
           <h1 className="text-base font-bold tracking-tight text-ink">{title}</h1>

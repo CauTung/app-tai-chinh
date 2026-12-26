@@ -7,6 +7,8 @@ export const THEME_IDS = [
   "sky",
   "midnight",
   "plum",
+  "galaxy",
+  "nebula",
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -17,12 +19,14 @@ export interface ThemePreset {
   name: string;
   mood: string;
   mode: ThemeMode;
+  atmosphere?: "cosmic";
   themeColor: string;
   swatches: {
     page: string;
     surface: string;
     accent: string;
     soft: string;
+    previewBg?: string;
   };
 }
 
@@ -132,6 +136,38 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       surface: "#1d1629",
       accent: "#e879f9",
       soft: "#332747",
+    },
+  },
+  {
+    id: "galaxy",
+    name: "Galaxy Mây Sao",
+    mood: "Trời đêm · Sao vàng lấp lánh",
+    mode: "dark",
+    atmosphere: "cosmic",
+    themeColor: "#03101a",
+    swatches: {
+      page: "#03101a",
+      surface: "rgba(9, 31, 49, 0.9)",
+      accent: "#f4b740",
+      soft: "#22556e",
+      previewBg:
+        "radial-gradient(circle at 72% 24%, rgba(253, 230, 138, 0.92) 0 1px, transparent 1.6px), radial-gradient(circle at 86% 62%, rgba(252, 211, 77, 0.85) 0 1px, transparent 1.5px), radial-gradient(circle at 66% 78%, rgba(165, 243, 252, 0.8) 0 0.9px, transparent 1.4px), radial-gradient(ellipse at 30% 18%, rgba(56, 189, 248, 0.42), transparent 64%), radial-gradient(ellipse at 78% 28%, rgba(245, 176, 65, 0.34), transparent 58%), #03101a",
+    },
+  },
+  {
+    id: "nebula",
+    name: "Galaxy Ngân Hà",
+    mood: "Tím tinh vân · Xanh vũ trụ",
+    mode: "dark",
+    atmosphere: "cosmic",
+    themeColor: "#09071a",
+    swatches: {
+      page: "#09071a",
+      surface: "rgba(21, 16, 46, 0.9)",
+      accent: "#a78bfa",
+      soft: "#3a2a6b",
+      previewBg:
+        "radial-gradient(circle at 70% 24%, rgba(255, 255, 255, 0.88) 0 1px, transparent 1.5px), radial-gradient(circle at 86% 58%, rgba(244, 114, 182, 0.85) 0 1px, transparent 1.5px), radial-gradient(circle at 64% 78%, rgba(125, 211, 252, 0.82) 0 0.9px, transparent 1.4px), radial-gradient(ellipse at 28% 20%, rgba(139, 92, 246, 0.46), transparent 62%), radial-gradient(ellipse at 80% 72%, rgba(232, 121, 249, 0.32), transparent 58%), radial-gradient(ellipse at 52% 95%, rgba(56, 189, 248, 0.28), transparent 60%), #09071a",
     },
   },
 ] as const;
