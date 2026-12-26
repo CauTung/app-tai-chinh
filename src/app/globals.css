@@ -467,6 +467,40 @@
   --theme-alloc-shop1: #fcd34d;
   --theme-alloc-shop2: #67e8f9;
   --theme-alloc-family: #93c5fd;
+
+  /* Iridescent Galaxy borders (Mây Sao: cyan → ice starlight → bright gold → amber → cyan) */
+  --galaxy-rim: linear-gradient(
+    135deg var(--in-oklab),
+    #38bdf8 0%,
+    #bae6fd 24%,
+    #fef08a 50%,
+    #f59e0b 76%,
+    #22d3ee 100%
+  );
+  --galaxy-rim-bright: linear-gradient(
+    135deg var(--in-oklab),
+    #67e8f9 0%,
+    #ffffff 24%,
+    #fde047 50%,
+    #fb923c 76%,
+    #38bdf8 100%
+  );
+  --galaxy-rim-edge: linear-gradient(
+    90deg var(--in-oklab),
+    #22d3ee 0%,
+    #38bdf8 22%,
+    #fef08a 50%,
+    #f59e0b 78%,
+    #38bdf8 100%
+  );
+  --galaxy-rim-divider: linear-gradient(
+    90deg var(--in-oklab),
+    transparent 0%,
+    rgba(56, 189, 248, 0.78) 20%,
+    rgba(254, 240, 138, 0.92) 50%,
+    rgba(245, 158, 11, 0.78) 80%,
+    transparent 100%
+  );
 }
 
 :root[data-theme="nebula"] {
@@ -540,6 +574,40 @@
   --theme-alloc-shop1: #e879f9;
   --theme-alloc-shop2: #a78bfa;
   --theme-alloc-family: #38bdf8;
+
+  /* Iridescent Galaxy borders (Ngân Hà: cyan → violet → nebula pink → starlight gold → indigo) */
+  --galaxy-rim: linear-gradient(
+    135deg var(--in-oklab),
+    #38bdf8 0%,
+    #a855f7 28%,
+    #f472b6 56%,
+    #fde68a 80%,
+    #6366f1 100%
+  );
+  --galaxy-rim-bright: linear-gradient(
+    135deg var(--in-oklab),
+    #67e8f9 0%,
+    #c084fc 26%,
+    #f9a8d4 52%,
+    #fef08a 76%,
+    #818cf8 100%
+  );
+  --galaxy-rim-edge: linear-gradient(
+    90deg var(--in-oklab),
+    #38bdf8 0%,
+    #a855f7 28%,
+    #f472b6 55%,
+    #fde68a 78%,
+    #38bdf8 100%
+  );
+  --galaxy-rim-divider: linear-gradient(
+    90deg var(--in-oklab),
+    transparent 0%,
+    rgba(56, 189, 248, 0.8) 18%,
+    rgba(192, 132, 252, 0.94) 48%,
+    rgba(244, 114, 182, 0.9) 78%,
+    transparent 100%
+  );
 }
 
 @theme inline {
@@ -891,7 +959,7 @@ body {
   filter: brightness(1.07);
 }
 
-/* 6. Header & Bottom Nav Chrome — Cosmic Horizon Glass */
+/* 6. Header & Bottom Nav Chrome — Cosmic Horizon Glass + Glowing Galaxy Edge */
 :root[data-theme="galaxy"] .bg-chrome {
   background-image: linear-gradient(
     90deg var(--in-oklab),
@@ -899,8 +967,11 @@ body {
     rgba(4, 20, 34, 0.68) 54%,
     rgba(42, 34, 20, 0.66) 100%
   );
-  border-color: rgba(125, 211, 252, 0.34);
-  box-shadow: 0 0 22px rgba(2, 12, 24, 0.48);
+  border-color: transparent;
+  border-image: var(--galaxy-rim-edge) 1;
+  box-shadow:
+    0 0 22px rgba(2, 12, 24, 0.5),
+    0 0 14px rgba(56, 189, 248, 0.22);
 }
 
 :root[data-theme="nebula"] .bg-chrome {
@@ -910,8 +981,21 @@ body {
     rgba(14, 9, 38, 0.7) 52%,
     rgba(12, 46, 84, 0.7) 100%
   );
-  border-color: rgba(216, 180, 254, 0.36);
-  box-shadow: 0 0 24px rgba(6, 2, 22, 0.52);
+  border-color: transparent;
+  border-image: var(--galaxy-rim-edge) 1;
+  box-shadow:
+    0 0 24px rgba(6, 2, 22, 0.54),
+    0 0 16px rgba(192, 132, 252, 0.26);
+}
+
+:root[data-theme="galaxy"] header.bg-chrome,
+:root[data-theme="nebula"] header.bg-chrome {
+  border-bottom-width: 1.5px;
+}
+
+:root[data-theme="galaxy"] nav.bg-chrome,
+:root[data-theme="nebula"] nav.bg-chrome {
+  border-top-width: 1.5px;
 }
 
 :root[data-theme="galaxy"] nav.bg-chrome .text-accent {
@@ -920,6 +1004,209 @@ body {
 
 :root[data-theme="nebula"] nav.bg-chrome .text-accent {
   filter: drop-shadow(0 0 8px rgba(240, 171, 252, 0.72));
+}
+
+/* 7. Iridescent Multi-Color Galaxy Borders on EVERY Card, Tile, Button, Divider & Input */
+:root[data-theme="galaxy"] .border-t.border-line-subtle,
+:root[data-theme="nebula"] .border-t.border-line-subtle,
+:root[data-theme="galaxy"] .divide-line-subtle > :not(:first-child),
+:root[data-theme="nebula"] .divide-line-subtle > :not(:first-child),
+:root[data-theme="galaxy"] .theme-hero-card .border-t,
+:root[data-theme="nebula"] .theme-hero-card .border-t {
+  border-color: transparent;
+  border-image: var(--galaxy-rim-divider) 1;
+}
+
+/* Void form elements (<input>, <select>, <textarea>) — dual-clip rounded Galaxy border */
+:root[data-theme="galaxy"] input.border-line,
+:root[data-theme="galaxy"] select.border-line,
+:root[data-theme="galaxy"] textarea.border-line {
+  border: 1.5px solid transparent;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-image:
+    linear-gradient(135deg var(--in-oklab), #09263b 0%, #051829 62%, #241d12 100%),
+    var(--galaxy-rim);
+}
+
+:root[data-theme="nebula"] input.border-line,
+:root[data-theme="nebula"] select.border-line,
+:root[data-theme="nebula"] textarea.border-line {
+  border: 1.5px solid transparent;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-image:
+    linear-gradient(135deg var(--in-oklab), #23124f 0%, #110b30 60%, #0b2442 100%),
+    var(--galaxy-rim);
+}
+
+:root[data-theme="galaxy"] input.border-line:focus,
+:root[data-theme="galaxy"] select.border-line:focus,
+:root[data-theme="galaxy"] textarea.border-line:focus {
+  background-image:
+    linear-gradient(135deg var(--in-oklab), #0b2f49 0%, #061d31 62%, #2d2314 100%),
+    var(--galaxy-rim-bright);
+  box-shadow: 0 0 16px rgba(252, 211, 77, 0.34);
+}
+
+:root[data-theme="nebula"] input.border-line:focus,
+:root[data-theme="nebula"] select.border-line:focus,
+:root[data-theme="nebula"] textarea.border-line:focus {
+  background-image:
+    linear-gradient(135deg var(--in-oklab), #2d1664 0%, #150d3b 60%, #0e2e54 100%),
+    var(--galaxy-rim-bright);
+  box-shadow: 0 0 16px rgba(232, 121, 249, 0.38);
+}
+
+/* Rounded translucent cards, sections, content boxes, chips, badges & buttons — masked iridescent Galaxy rim */
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  :root[data-theme="galaxy"] :is(
+      .border.border-line,
+      .border.border-accent-solid,
+      .border.border-accent-soft-border,
+      .border.border-warn-border,
+      .border.border-danger-border,
+      .theme-hero-card,
+      .bg-surface-track,
+      .bg-surface-subtle:not(.border),
+      button.bg-accent-solid,
+      button.bg-income-solid,
+      button.bg-expense-solid,
+      button.bg-ink-bg,
+      a.bg-accent-solid,
+      .entity-badge-family,
+      .entity-badge-shop1,
+      .entity-badge-shop2,
+      .entity-badge-shared
+    ):not(header):not(nav):not(input):not(select):not(textarea):not(.fixed):not(.sticky):not(.absolute):not(.theme-swatch-preview),
+  :root[data-theme="nebula"] :is(
+      .border.border-line,
+      .border.border-accent-solid,
+      .border.border-accent-soft-border,
+      .border.border-warn-border,
+      .border.border-danger-border,
+      .theme-hero-card,
+      .bg-surface-track,
+      .bg-surface-subtle:not(.border),
+      button.bg-accent-solid,
+      button.bg-income-solid,
+      button.bg-expense-solid,
+      button.bg-ink-bg,
+      a.bg-accent-solid,
+      .entity-badge-family,
+      .entity-badge-shop1,
+      .entity-badge-shop2,
+      .entity-badge-shared
+    ):not(header):not(nav):not(input):not(select):not(textarea):not(.fixed):not(.sticky):not(.absolute):not(.theme-swatch-preview) {
+    position: relative;
+    border-color: transparent;
+  }
+
+  :root[data-theme="galaxy"] :is(
+      .border.border-line,
+      .border.border-accent-solid,
+      .border.border-accent-soft-border,
+      .border.border-warn-border,
+      .border.border-danger-border,
+      .theme-hero-card,
+      .bg-surface-track,
+      .bg-surface-subtle:not(.border),
+      button.bg-accent-solid,
+      button.bg-income-solid,
+      button.bg-expense-solid,
+      button.bg-ink-bg,
+      a.bg-accent-solid,
+      .entity-badge-family,
+      .entity-badge-shop1,
+      .entity-badge-shop2,
+      .entity-badge-shared
+    ):not(header):not(nav):not(input):not(select):not(textarea):not(.fixed):not(.sticky):not(.absolute):not(.theme-swatch-preview)::before,
+  :root[data-theme="nebula"] :is(
+      .border.border-line,
+      .border.border-accent-solid,
+      .border.border-accent-soft-border,
+      .border.border-warn-border,
+      .border.border-danger-border,
+      .theme-hero-card,
+      .bg-surface-track,
+      .bg-surface-subtle:not(.border),
+      button.bg-accent-solid,
+      button.bg-income-solid,
+      button.bg-expense-solid,
+      button.bg-ink-bg,
+      a.bg-accent-solid,
+      .entity-badge-family,
+      .entity-badge-shop1,
+      .entity-badge-shop2,
+      .entity-badge-shared
+    ):not(header):not(nav):not(input):not(select):not(textarea):not(.fixed):not(.sticky):not(.absolute):not(.theme-swatch-preview)::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: var(--galaxy-rim);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Flush rim on borderless buttons, tracks & inner stat tiles */
+  :root[data-theme="galaxy"] :is(
+      .bg-surface-track,
+      .bg-surface-subtle:not(.border),
+      button.bg-accent-solid:not(.border),
+      button.bg-income-solid:not(.border),
+      button.bg-expense-solid:not(.border),
+      button.bg-ink-bg:not(.border),
+      a.bg-accent-solid:not(.border)
+    )::before,
+  :root[data-theme="nebula"] :is(
+      .bg-surface-track,
+      .bg-surface-subtle:not(.border),
+      button.bg-accent-solid:not(.border),
+      button.bg-income-solid:not(.border),
+      button.bg-expense-solid:not(.border),
+      button.bg-ink-bg:not(.border),
+      a.bg-accent-solid:not(.border)
+    )::before {
+    inset: 0;
+    padding: 1.25px;
+  }
+
+  /* Brighter, thicker Galaxy rim on active/selected cards, hero cards, hover & focused boxes */
+  :root[data-theme="galaxy"] :is(
+      .border.border-accent-solid,
+      .theme-hero-card,
+      button.bg-accent-solid,
+      button.bg-income-solid,
+      button.bg-expense-solid,
+      button.bg-ink-bg,
+      .border.border-line:focus-within,
+      button.border.border-line:hover
+    )::before,
+  :root[data-theme="nebula"] :is(
+      .border.border-accent-solid,
+      .theme-hero-card,
+      button.bg-accent-solid,
+      button.bg-income-solid,
+      button.bg-expense-solid,
+      button.bg-ink-bg,
+      .border.border-line:focus-within,
+      button.border.border-line:hover
+    )::before {
+    padding: 1.75px;
+    background: var(--galaxy-rim-bright);
+  }
 }
 
 /* Keep dialogs & bottom sheets denser so underlying page text never bleeds through */
@@ -956,6 +1243,11 @@ body {
 
 @media (forced-colors: active) {
   .theme-cosmic-bg {
+    display: none !important;
+  }
+
+  :root[data-theme="galaxy"] *::before,
+  :root[data-theme="nebula"] *::before {
     display: none !important;
   }
 }
