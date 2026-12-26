@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowDownRight,
@@ -86,6 +86,7 @@ export default function DashboardPage() {
   const [drillNextCursor, setDrillNextCursor] = useState<string | null>(null);
   const [drillLoading, setDrillLoading] = useState(false);
   const [drillLoadingMore, setDrillLoadingMore] = useState(false);
+  const drillRequestIdRef = useRef(0);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [ledgerRefreshKey, setLedgerRefreshKey] = useState(0);
   const [editingTxn, setEditingTxn] = useState<TransactionItemDTO | null>(null);
@@ -163,6 +164,7 @@ export default function DashboardPage() {
       cursor: string | null,
       append: boolean
     ) => {
+      const requestId = ++drillRequestIdRef.current;
       if (append) setDrillLoadingMore(true);
       else setDrillLoading(true);
 
@@ -177,13 +179,17 @@ export default function DashboardPage() {
         const res = await apiFetch<{ items: TransactionItemDTO[]; next_cursor: string | null }>(
           `/api/v1/transactions?${params.toString()}`
         );
+        if (requestId !== drillRequestIdRef.current) return;
         setDrillItems((prev) => (append ? [...prev, ...res.items] : res.items));
         setDrillNextCursor(res.next_cursor);
       } catch (err) {
+        if (requestId !== drillRequestIdRef.current) return;
         showToast(err instanceof Error ? err.message : "Không thể tải chi tiết", "error");
       } finally {
-        setDrillLoading(false);
-        setDrillLoadingMore(false);
+        if (requestId === drillRequestIdRef.current) {
+          setDrillLoading(false);
+          setDrillLoadingMore(false);
+        }
       }
     },
     [month, showToast]
@@ -662,6 +668,7 @@ export default function DashboardPage() {
         open={ledgerOpen}
         initialMonth={month}
         refreshKey={ledgerRefreshKey}
+        disableEscape={Boolean(editingTxn)}
         onClose={() => setLedgerOpen(false)}
         onSelectTransaction={(txn) => setEditingTxn(txn)}
       />

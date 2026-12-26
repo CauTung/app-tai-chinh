@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { categories, transactions, type ServiceBreakdown } from "@/db/schema";
-import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
+import { ApiError, handleApiError, parseDateParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getTodayVN } from "@/lib/domain/date";
 import { insertAllocations, resolveAndBuildAllocations } from "@/lib/services/transactions";
@@ -42,7 +42,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const txnDate = parsed.txn_date ?? getTodayVN();
+    const txnDate = parsed.txn_date
+      ? parseDateParam(parsed.txn_date, "Ngày chốt ca")
+      : getTodayVN();
 
     const [revenueCat] = await db
       .select()

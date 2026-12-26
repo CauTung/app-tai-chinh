@@ -3,9 +3,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { babysitterLogs, transactionAllocations, transactions } from "@/db/schema";
-import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
+import { ApiError, handleApiError, parseDateParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
-import { insertAllocations, resolveAndBuildAllocations } from "@/lib/services/transactions";
+import {
+  assertCategoryMatchesType,
+  insertAllocations,
+  resolveAndBuildAllocations,
+} from "@/lib/services/transactions";
 
 const patchTxnSchema = z.object({
   txn_date: z
@@ -49,7 +53,9 @@ export async function PATCH(
 
       const nextType = parsed.type ?? existing.type;
       const nextEntity = parsed.entity ?? existing.entity;
-      const nextTxnDate = parsed.txn_date ?? existing.txnDate;
+      const nextTxnDate = parsed.txn_date
+        ? parseDateParam(parsed.txn_date, "Ngày giao dịch")
+        : existing.txnDate;
       const nextAmount = parsed.amount ?? existing.amount;
       const nextPaymentMethod = parsed.payment_method ?? existing.paymentMethod;
       const nextAmortizeMonths =
@@ -63,8 +69,11 @@ export async function PATCH(
       const nextNote =
         parsed.note !== undefined ? (parsed.note?.trim() || null) : existing.note;
 
-      if (nextType !== "transfer" && !nextCategoryId) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Giao dịch thu/chi phải có danh mục");
+      if (nextType !== "transfer") {
+        if (!nextCategoryId) {
+          throw new ApiError(400, "VALIDATION_ERROR", "Giao dịch thu/chi phải có danh mục");
+        }
+        await assertCategoryMatchesType(tx, nextCategoryId, nextType);
       }
 
       const [updated] = await tx
@@ -147,6 +156,11 @@ export async function DELETE(
       if (!deleted) {
         throw new ApiError(404, "NOT_FOUND", "Không tìm thấy giao dịch");
       }
+
+      // Clean up projection rows so transaction_allocations stays strictly active-only
+      await tx
+        .delete(transactionAllocations)
+        .where(eq(transactionAllocations.transactionId, id));
 
       // Reset babysitter logs linked to this transaction
       await tx

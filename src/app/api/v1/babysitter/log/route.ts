@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { babysitterLogs } from "@/db/schema";
-import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
+import { ApiError, handleApiError, parseDateParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getMonthDateRange, getTodayVN } from "@/lib/domain/date";
 
@@ -22,7 +22,9 @@ export async function POST(request: Request) {
     await requireSession();
     const body = await readJsonBody(request);
     const parsed = logSchema.parse(body);
-    const logDate = parsed.log_date ?? getTodayVN();
+    const logDate = parsed.log_date
+      ? parseDateParam(parsed.log_date, "Ngày chấm công")
+      : getTodayVN();
 
     const [existing] = await db
       .select()

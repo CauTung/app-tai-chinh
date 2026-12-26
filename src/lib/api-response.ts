@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { parseDateYMD } from "./domain/date";
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -53,6 +54,20 @@ export function parseMonthParam(raw: string | null, fallback: string): string {
     throw new ApiError(400, "VALIDATION_ERROR", "Tham số tháng phải có định dạng YYYY-MM");
   }
   return value;
+}
+
+export function parseDateParam(raw: string, fieldLabel = "Ngày"): string {
+  const value = raw.trim();
+  try {
+    parseDateYMD(value);
+    return value;
+  } catch {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      `${fieldLabel} không hợp lệ (cần đúng lịch và định dạng YYYY-MM-DD)`
+    );
+  }
 }
 
 export function handleApiError(err: unknown): NextResponse {

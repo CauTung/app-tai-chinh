@@ -5,8 +5,27 @@ Tài liệu ghi nhận các thay đổi đáng chú ý của dự án **Sổ Thu
 
 ## [Unreleased]
 
-- Chuẩn hóa quy trình Spec-Driven Development và tài liệu dự án (`docs/spec.md`, `docs/specs/_template.md`, `CHANGELOG.md`, `AGENTS.md`).
-- Thu gọn mặc định (accordion) cho 3 mục trong `/settings` (`Tỷ lệ chia giỏ Chung`, `Danh mục thông minh`, `Quản lý khoản định kỳ`), bấm tiêu đề để mở rộng từng mục.
+### Security
+- **Khóa Supabase RLS & Data API (`SPEC-003`):** Bật `ROW LEVEL SECURITY` và thu hồi toàn bộ quyền `anon`/`authenticated` cho cả 8 bảng `public` trên Supabase production và đồng bộ vào `sql/schema.sql`.
+- **Security Headers & No-Store API (`next.config.ts`, `src/proxy.ts`):** Bổ sung `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` toàn site và `Cache-Control: private, no-store, max-age=0` cho toàn bộ `/api/*`.
+- **Rate limit đăng nhập (`src/lib/rate-limit.ts`, `POST /api/v1/auth/login`):** Thêm sliding-window rate limiter theo IP + tài khoản (tối đa 8 lần sai / 15 phút, trả `429` kèm `Retry-After`).
+
+### Added
+- **Script kiểm tra DB chỉ-đọc (`npm run db:audit`, `src/db/audit.ts`):** Kiểm tra toàn vẹn Zero-Drift, RLS/quyền `anon`, index/constraint, bất thường dữ liệu và thống kê bảng trong giao dịch `READ ONLY`.
+- **Unit tests bổ sung:** Thêm test cho rate limiter (`src/lib/__tests__/rate-limit.test.ts`) và bộ parse tham số ngày/tháng (`src/lib/__tests__/api-response.test.ts`).
+- **Tài liệu dự án:** Chuẩn hóa quy trình Spec-Driven Development (`docs/spec.md`, `docs/specs/SPEC-003-security-hardening-and-ux-polish.md`, `docs/specs/_template.md`, `CHANGELOG.md`, `AGENTS.md`).
+
+### Changed
+- **Schema & Indexes (`sql/schema.sql`, `src/db/schema.ts`, Supabase):** Bổ sung ràng buộc `UNIQUE (transaction_id, target_month, entity)`, 4 index khóa ngoại (`transactions.category_id`, `transactions.user_id`, `recurring_rules.category_id`, `babysitter_logs.settled_transaction_id`), index keyset `(txn_date DESC, id DESC)`, `(source, txn_date DESC, id DESC)` và `recurring_rules(next_due_date, id) WHERE is_active = TRUE`.
+- **Cải tiến UX Nhập nhanh & Chỉnh sửa (`src/app/page.tsx`, `EditTransactionSheet`):** Đưa ô ghi chú nhanh ra ngoài ngay dưới nút Tiền mặt/Chuyển khoản, nhớ phương thức thanh toán gần nhất, tự làm mới ngày hôm nay khi mở lại PWA qua ngày mới (`visibilitychange`), hỗ trợ chọn nhanh `1, 2, 3, 6, 12` tháng và nhập tùy chỉnh `1–24` tháng phân bổ.
+- **Thu gọn mặc định (accordion)** cho 3 mục trong `/settings` (`Tỷ lệ chia giỏ Chung`, `Danh mục thông minh`, `Quản lý khoản định kỳ`), bấm tiêu đề để mở rộng từng mục.
+- **Đồng bộ seed & dọn dẹp:** Bỏ `babysitter_evening` khỏi `sql/seed.sql`, đặt ngày lương định kỳ mặc định mùng 10 trong `src/db/seed.ts`, bỏ query `app_settings` thừa ở `/api/v1/bootstrap`, chuyển `vitest.config.ts` → `vitest.config.mts` (`import.meta.dirname`) và xóa 5 file SVG starter thừa trong `public/`.
+
+### Fixed
+- **Chống xác nhận đúp khoản định kỳ (`POST /api/v1/recurring/[id]/confirm`, `src/app/tasks/page.tsx`):** Khóa hàng bằng `SELECT ... FOR UPDATE` và đối chiếu `expected_next_due_date` (trả `409 ALREADY_CONFIRMED`).
+- **Validate chặt backend:** Kiểm tra khớp `category.type === type` và ngày hợp lệ theo lịch (`parseDateParam`) trên tạo/sửa giao dịch, khoản định kỳ, chốt ca và query `txn_date`; xóa kèm dòng `transaction_allocations` khi xóa mềm giao dịch; fallback danh mục `kids` cho endpoint legacy `/api/v1/babysitter/settle`.
+- **Lỗi UI/UX:** Nâng `ToastProvider` lên `z-[70]` không bị `EditTransactionSheet` (`z-[60]`) che; giữ được danh mục cũ đã ẩn khi sửa giao dịch cũ; chặn phím `Escape` đóng kép `TransactionLedgerSheet`; chống race condition đổi tab lọc trong drawer P&L ở `/dashboard`; chặn gọi API khi ô ngày bị xóa trống ở `/shift-close`.
+- **Dọn dữ liệu test production:** Xóa mềm giao dịch lương test `id=5` (`2027-01-10`), dọn 2 dòng allocation thừa của giao dịch đã xóa mềm (`id=1`, `id=5`) và cập nhật `day_of_month = 10` cho khoản định kỳ lương văn phòng.
 
 ---
 

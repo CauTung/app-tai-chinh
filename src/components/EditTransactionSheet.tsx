@@ -139,13 +139,7 @@ function EditTransactionForm({
     }
   }
 
-  const amortizeOptions = useMemo(() => {
-    const base = [1, 2, 3, 6];
-    if (amortizeMonths > 1 && !base.includes(amortizeMonths)) {
-      return [...base, amortizeMonths].sort((a, b) => a - b);
-    }
-    return base;
-  }, [amortizeMonths]);
+  const amortizeOptions = [1, 2, 3, 6, 12];
 
   return (
     <div
@@ -234,6 +228,7 @@ function EditTransactionForm({
                 {filteredCategories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
+                    {c.is_active === false ? " (đã ẩn)" : ""}
                   </option>
                 ))}
               </select>
@@ -278,7 +273,7 @@ function EditTransactionForm({
               <label className="mb-1 block text-xs font-semibold text-slate-600">
                 Chia đều cho số tháng (1–24)
               </label>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-1.5">
                 {amortizeOptions.map((m) => (
                   <button
                     key={m}
@@ -290,9 +285,21 @@ function EditTransactionForm({
                         : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
-                    {m} tháng
+                    {m}T
                   </button>
                 ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={24}
+                  aria-label="Số tháng phân bổ tùy chỉnh"
+                  value={amortizeMonths}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (Number.isInteger(v) && v >= 1 && v <= 24) setAmortizeMonths(v);
+                  }}
+                  className="w-14 rounded-xl border border-slate-200 px-2 py-2 text-center text-xs font-bold text-slate-900 outline-none focus:border-teal-600"
+                />
               </div>
             </div>
           ) : null}

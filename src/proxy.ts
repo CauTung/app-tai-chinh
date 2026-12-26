@@ -36,7 +36,10 @@ export async function proxy(request: NextRequest) {
             details: {},
           },
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: { "Cache-Control": "private, no-store, max-age=0" },
+        }
       );
     }
 

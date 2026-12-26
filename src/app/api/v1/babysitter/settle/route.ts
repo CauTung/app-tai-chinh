@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { babysitterLogs, categories, transactions } from "@/db/schema";
-import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
+import { ApiError, handleApiError, parseDateParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getTodayVN } from "@/lib/domain/date";
 import { insertAllocations, resolveAndBuildAllocations } from "@/lib/services/transactions";
@@ -24,19 +24,23 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
     const parsed = settleSchema.parse(body);
     const uniqueIds = Array.from(new Set(parsed.log_ids));
-    const txnDate = parsed.txn_date ?? getTodayVN();
+    const txnDate = parsed.txn_date
+      ? parseDateParam(parsed.txn_date, "Ngày thanh toán")
+      : getTodayVN();
 
-    const [babysitterCat] = await db
+    const candidateCats = await db
       .select()
       .from(categories)
-      .where(eq(categories.slug, "babysitter_evening"))
-      .limit(1);
+      .where(inArray(categories.slug, ["babysitter_evening", "kids"]));
+    const babysitterCat =
+      candidateCats.find((c) => c.slug === "babysitter_evening") ??
+      candidateCats.find((c) => c.slug === "kids");
 
     if (!babysitterCat) {
       throw new ApiError(
         500,
         "MISSING_SYSTEM_CATEGORY",
-        "Không tìm thấy danh mục 'Đón & trông con tối' (slug: babysitter_evening)"
+        "Không tìm thấy danh mục 'Đón & trông con tối' hoặc 'Con cái'"
       );
     }
 

@@ -20,7 +20,6 @@ INSERT INTO categories (slug, name, icon, type, default_entity, ask_shop_picker,
 
     ('groceries',          'Ăn uống & Đi chợ',        'utensils',       'expense', 'family', FALSE, 1, 100),
     ('kids',               'Con cái',                 'baby',           'expense', 'family', FALSE, 1, 110),
-    ('babysitter_evening', 'Đón & trông con tối',     'clock',          'expense', 'family', FALSE, 1, 120),
     ('transport',          'Xăng xe & Đi lại',        'fuel',           'expense', 'family', FALSE, 1, 130),
     ('shopping',           'Mua sắm & Cá nhân',       'shopping-bag',   'expense', 'family', FALSE, 1, 140),
     ('medical',            'Y tế & Thuốc men',        'heart-pulse',    'expense', 'family', FALSE, 1, 150),

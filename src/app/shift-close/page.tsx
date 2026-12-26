@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Pencil } from "lucide-react";
 import { AmountInput, computeActualAmount } from "@/components/AmountInput";
 import { AppShell } from "@/components/AppShell";
@@ -21,6 +21,7 @@ export default function ShiftClosePage() {
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [entity, setEntity] = useState<"shop1" | "shop2">("shop1");
   const [txnDate, setTxnDate] = useState(() => getTodayVN());
+  const isCustomDateRef = useRef(false);
 
   const [cashDigits, setCashDigits] = useState("");
   const [bankDigits, setBankDigits] = useState("");
@@ -49,7 +50,22 @@ export default function ShiftClosePage() {
       .catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !isCustomDateRef.current) {
+        setTxnDate(getTodayVN());
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
   const loadDayShifts = useCallback(async (targetDate: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+      setDayShifts([]);
+      setLoadingShifts(false);
+      return;
+    }
     try {
       const res = await apiFetch<{ items: TransactionItemDTO[] }>(
         `/api/v1/transactions?source=shift_close&txn_date=${targetDate}&limit=20`
@@ -63,6 +79,9 @@ export default function ShiftClosePage() {
   }, []);
 
   useEffect(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(txnDate)) {
+      return;
+    }
     let active = true;
     apiFetch<{ items: TransactionItemDTO[] }>(
       `/api/v1/transactions?source=shift_close&txn_date=${txnDate}&limit=20`
@@ -100,6 +119,10 @@ export default function ShiftClosePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(txnDate)) {
+      showToast("Vui lòng chọn ngày chốt ca hợp lệ", "error");
+      return;
+    }
     if (totalRevenue <= 0) {
       showToast("Vui lòng nhập doanh thu Tiền mặt hoặc Chuyển khoản", "error");
       return;
@@ -173,8 +196,16 @@ export default function ShiftClosePage() {
               type="date"
               value={txnDate}
               onChange={(e) => {
-                setLoadingShifts(true);
-                setTxnDate(e.target.value);
+                const next = e.target.value;
+                const valid = /^\d{4}-\d{2}-\d{2}$/.test(next);
+                isCustomDateRef.current = valid && next !== getTodayVN();
+                if (!valid) {
+                  setDayShifts([]);
+                  setLoadingShifts(false);
+                } else {
+                  setLoadingShifts(true);
+                }
+                setTxnDate(next);
               }}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
             />

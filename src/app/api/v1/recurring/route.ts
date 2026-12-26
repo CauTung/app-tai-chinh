@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { allocationRules, categories, recurringRules } from "@/db/schema";
-import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
+import { ApiError, handleApiError, parseDateParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getTodayVN, parseDateYMD } from "@/lib/domain/date";
+import { assertCategoryMatchesType } from "@/lib/services/transactions";
 
 function computeRecurringStatus(nextDueDate: string, today: string): "overdue" | "due_soon" | "upcoming" {
   if (nextDueDate < today) return "overdue";
@@ -94,6 +95,8 @@ export async function POST(request: Request) {
     await requireSession();
     const body = await readJsonBody(request);
     const parsed = createRecurringSchema.parse(body);
+    const nextDueDate = parseDateParam(parsed.next_due_date, "Ngày đến hạn tiếp theo");
+    await assertCategoryMatchesType(db, parsed.category_id, parsed.type);
 
     if (parsed.entity === "shared") {
       const [rule] = await db
@@ -122,7 +125,7 @@ export async function POST(request: Request) {
         intervalMonths: parsed.interval_months,
         amortizeMonths: parsed.amortize_months,
         dayOfMonth: parsed.day_of_month,
-        nextDueDate: parsed.next_due_date,
+        nextDueDate,
         isActive: true,
       })
       .returning();

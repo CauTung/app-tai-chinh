@@ -3,7 +3,7 @@
 -- Mô hình: Ledger + Allocation Projection (Sổ gốc tách Bảng phân bổ P&L)
 -- =========================================================================
 
--- 0. Cấu hình hệ thống (Key-Value cho đơn giá đón con & tham số app)
+-- 0. Cấu hình hệ thống (Key-Value cho tham số app)
 CREATE TABLE IF NOT EXISTS app_settings (
     key         VARCHAR(100) PRIMARY KEY,
     value       TEXT NOT NULL,
@@ -70,11 +70,20 @@ CREATE TABLE IF NOT EXISTS transactions (
     deleted_at          TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS idx_txn_date_active
-    ON transactions (txn_date DESC) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_txn_date_id_active
+    ON transactions (txn_date DESC, id DESC) WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_txn_source_date_active
+    ON transactions (source, txn_date DESC, id DESC) WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_txn_dup_check
     ON transactions (amount, category_id, created_at DESC) WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_txn_category_id
+    ON transactions (category_id);
+
+CREATE INDEX IF NOT EXISTS idx_txn_user_id
+    ON transactions (user_id);
 
 -- 5. Bảng phân bổ P&L (Tự động sinh ra khi tạo/sửa giao dịch)
 CREATE TABLE IF NOT EXISTS transaction_allocations (
@@ -84,14 +93,12 @@ CREATE TABLE IF NOT EXISTS transaction_allocations (
     entity              VARCHAR(20) NOT NULL CHECK (entity IN ('shop1', 'shop2', 'family')),
     allocated_amount    BIGINT NOT NULL CHECK (allocated_amount > 0),
     pct_applied         SMALLINT NOT NULL CHECK (pct_applied BETWEEN 1 AND 100),
-    CONSTRAINT chk_first_day_of_month CHECK (EXTRACT(DAY FROM target_month) = 1)
+    CONSTRAINT chk_first_day_of_month CHECK (EXTRACT(DAY FROM target_month) = 1),
+    CONSTRAINT uq_alloc_txn_month_entity UNIQUE (transaction_id, target_month, entity)
 );
 
 CREATE INDEX IF NOT EXISTS idx_alloc_month_entity
     ON transaction_allocations (target_month, entity);
-
-CREATE INDEX IF NOT EXISTS idx_alloc_txn_id
-    ON transaction_allocations (transaction_id);
 
 -- 6. Mẫu giao dịch định kỳ
 CREATE TABLE IF NOT EXISTS recurring_rules (
@@ -111,7 +118,13 @@ CREATE TABLE IF NOT EXISTS recurring_rules (
     is_active           BOOLEAN NOT NULL DEFAULT TRUE
 );
 
--- 7. Chấm công bác đón & trông con buổi tối
+CREATE INDEX IF NOT EXISTS idx_recurring_category_id
+    ON recurring_rules (category_id);
+
+CREATE INDEX IF NOT EXISTS idx_recurring_active_due
+    ON recurring_rules (next_due_date, id) WHERE is_active = TRUE;
+
+-- 7. Chấm công bác đón & trông con buổi tối (legacy)
 CREATE TABLE IF NOT EXISTS babysitter_logs (
     id                      SERIAL PRIMARY KEY,
     log_date                DATE UNIQUE NOT NULL DEFAULT CURRENT_DATE,
@@ -122,3 +135,32 @@ CREATE TABLE IF NOT EXISTS babysitter_logs (
     settled_transaction_id  BIGINT REFERENCES transactions(id) ON DELETE SET NULL,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_babysitter_settled_txn_id
+    ON babysitter_logs (settled_transaction_id);
+
+-- 8. Bảo mật Row Level Security (khóa Supabase Data API cho anon/authenticated; app Next.js chạy qua role postgres)
+ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE allocation_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE transaction_allocations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE recurring_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE babysitter_logs ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
+        REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        REVOKE ALL ON ALL TABLES IN SCHEMA public FROM authenticated;
+        REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM authenticated;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM authenticated;
+    END IF;
+END $$;

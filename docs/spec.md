@@ -74,17 +74,17 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 
 | Endpoint | Phương thức | Chức năng |
 | --- | --- | --- |
-| `/api/v1/auth/login` | `POST` | Đăng nhập, cấp cookie `fam_session`. |
+| `/api/v1/auth/login` | `POST` | Đăng nhập (kèm sliding-window rate limit theo IP + tài khoản), cấp cookie `fam_session`. |
 | `/api/v1/auth/logout` | `POST` | Xóa cookie phiên. |
 | `/api/v1/auth/me` | `GET` | Lấy thông tin user từ JWT cookie (0 query DB). |
-| `/api/v1/bootstrap` | `GET` | Tải danh mục active, quy tắc chia, settings, 5 giao dịch hôm nay (`?lite=1` bỏ qua settings & recent_today). |
-| `/api/v1/transactions` | `GET`, `POST` | Tra cứu sổ gốc (lọc `month`, `txn_date`, `entity`, `type`, `source`, cursor) hoặc drill-down P&L (`allocated_entity`); tạo giao dịch + sinh `transaction_allocations`. |
-| `/api/v1/transactions/[id]` | `PATCH`, `DELETE` | Sửa giao dịch (tái tạo `transaction_allocations` trong transaction DB) hoặc xóa mềm (`deleted_at`). |
+| `/api/v1/bootstrap` | `GET` | Tải danh mục (kèm `is_active` để UI nhập nhanh lọc active và sheet sửa giữ được danh mục cũ đã ẩn), quy tắc chia, 5 giao dịch hôm nay (`?lite=1` bỏ qua `recent_today`). |
+| `/api/v1/transactions` | `GET`, `POST` | Tra cứu sổ gốc (lọc `month`, `txn_date` chuẩn lịch, `entity`, `type`, `source`, cursor) hoặc drill-down P&L (`allocated_entity`); tạo giao dịch (kiểm tra khớp `category.type`) + sinh `transaction_allocations`. |
+| `/api/v1/transactions/[id]` | `PATCH`, `DELETE` | Sửa giao dịch (kiểm tra khớp `category.type`, tái tạo `transaction_allocations` trong transaction DB) hoặc xóa mềm (`deleted_at`) kèm xóa dòng `transaction_allocations`. |
 | `/api/v1/shift-close` | `POST` | Chốt ca cuối ngày (`shop1`/`shop2`), tách thành tối đa 2 giao dịch (`cash`, `bank`) dưới danh mục `shop_revenue`, lưu `service_breakdown` không nhân đôi. |
 | `/api/v1/dashboard` | `GET` | Trả P&L tháng hiện tại vs tháng trước, tổng hợp cashflow TM/CK, quỹ giữ chỗ và Top 5 khoản chi theo giỏ. |
-| `/api/v1/recurring` | `GET`, `POST` | Danh sách và tạo mới khoản định kỳ (kiểm tra `allocation_rules` nếu `entity = shared`). |
+| `/api/v1/recurring` | `GET`, `POST` | Danh sách và tạo mới khoản định kỳ (kiểm tra khớp `category.type` và `allocation_rules` nếu `entity = shared`). |
 | `/api/v1/recurring/[id]` | `PATCH`, `DELETE` | Cập nhật hoặc tắt khoản định kỳ. |
-| `/api/v1/recurring/[id]/confirm` | `POST` | Xác nhận đến kỳ: tạo giao dịch thực tế + sinh phân bổ + đẩy `next_due_date` sang kỳ kế tiếp. |
+| `/api/v1/recurring/[id]/confirm` | `POST` | Xác nhận đến kỳ có khóa `FOR UPDATE` + đối chiếu `expected_next_due_date` (`409 ALREADY_CONFIRMED` nếu bấm đúp): tạo giao dịch thực tế + sinh phân bổ + đẩy `next_due_date` sang kỳ kế tiếp. |
 | `/api/v1/settings/categories` | `GET`, `POST` | Quản lý danh mục thông minh. |
 | `/api/v1/settings/categories/[id]` | `PATCH` | Sửa / ẩn / hiện danh mục (tự tạo rule `50/0/50` nếu chuyển sang `shared`). |
 | `/api/v1/settings/allocations/[categoryId]` | `PUT` | Cập nhật tỷ lệ `%` chia giỏ `shared` (bắt buộc tổng = `100`). |
@@ -95,7 +95,7 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 
 ## 6. Màn hình & Trải nghiệm người dùng (Mobile-First PWA)
 
-1. **`/` — Nhập nhanh:** Nhập tiền chế độ `x1.000đ` (có nút đổi nhập nguyên số & nút xóa `X`), lưới danh mục thông minh, tự hỏi `Tiệm 1` / `Tiệm 2` khi cần, tùy chọn ngày/chia tháng/ghi chú có badge nhắc khi khác mặc định, 5 giao dịch gần nhất hôm nay và nút mở **Sổ giao dịch gốc toàn tháng**.
+1. **`/` — Nhập nhanh:** Nhập tiền chế độ `x1.000đ` (có nút đổi nhập nguyên số & nút xóa `X`), lưới danh mục thông minh, tự hỏi `Tiệm 1` / `Tiệm 2` khi cần, nhớ phương thức thanh toán gần nhất, ô **Ghi chú nhanh** ngay bên ngoài, tùy chọn ngày/chia `1–24` tháng/đổi giỏ có badge nhắc và tự đồng bộ ngày hôm nay khi mở lại PWA qua ngày mới, 5 giao dịch gần nhất hôm nay và nút mở **Sổ giao dịch gốc toàn tháng**.
 2. **`/shift-close` — Chốt ca cuối ngày:** Chọn Tiệm 1 / Tiệm 2, nhập Tiền mặt + Chuyển khoản, tách ước lượng Móng / Mi / Gội (cảnh báo khi lệch > 50.000đ), hiển thị các ca đã chốt trong ngày để tránh nhập đúp.
 3. **`/dashboard` — Báo cáo Lỗ / Lãi:** Bộ chọn tháng + nút về `Tháng này`, thẻ Tích lũy ròng kèm % MoM, 3 thẻ P&L có drawer drill-down (lọc Tất cả/Chi/Thu, xem ghi chú, phân trang `Xem thêm`, chạm để sửa), khối dòng tiền thực TM/CK + nút mở sổ giao dịch, hộp cảnh báo Quỹ giữ chỗ, Top 5 chi tiêu.
 4. **`/tasks` — Khoản định kỳ:** Tóm tắt số khoản quá hạn/sắp đến hạn, xác nhận 1 chạm và sửa số tiền thực tế (có preview `formatVND`).
@@ -106,7 +106,8 @@ Mọi API (trừ `/api/v1/auth/login`, `/api/v1/auth/logout`) yêu cầu cookie 
 
 ## 7. Ràng buộc kỹ thuật & Kiểm thử
 
-- **Serverless DB:** Trên Vercel dùng `max: 2`, `idleTimeoutMillis: 3000`, `allowExitOnIdle: true`, bắt sự kiện `pool.on("error")` để tránh sập worker hoặc tràn session Supabase.
+- **Serverless DB & Bảo mật Supabase:** Trên Vercel dùng `max: 2`, `idleTimeoutMillis: 3000`, `allowExitOnIdle: true`, bắt sự kiện `pool.on("error")` để tránh sập worker hoặc tràn session Supabase. Toàn bộ 8 bảng trong schema `public` bật `ROW LEVEL SECURITY` và thu hồi quyền `anon`/`authenticated` (chặn PostgREST Data API; app Next.js kết nối bằng `pg` qua Supavisor Transaction Pooler). Toàn bộ route áp dụng security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) và `/api/*` trả `Cache-Control: private, no-store, max-age=0`.
+- **Kiểm tra DB chỉ-đọc:** Dùng `npm run db:audit` (hoặc `npm run db:audit -- --prod --json` khi có `PROD_DATABASE_URL`) để đối soát nhanh schema, RLS, index, Zero-Drift và bất thường dữ liệu.
 - **Lệnh kiểm tra bắt buộc trước khi deploy:**
   - `npm test` (`vitest run`)
   - `npx tsc --noEmit`
@@ -123,4 +124,5 @@ Mục này dùng để liệt kê và mở rộng các spec nhỏ khi bổ sung 
 | --- | --- | --- | --- |
 | `SPEC-001` | Core Ledger, Allocation & 2-Shop PWA | Đã triển khai | Tài liệu chính ở các mục 1–7 phía trên |
 | `SPEC-002` | Hardening Serverless Pool, Error Handling & Mobile UX Polish | Đã triển khai | Commit `33f51f3`, `1b462b1` (chi tiết trong [CHANGELOG.md](../CHANGELOG.md)) |
+| `SPEC-003` | Bảo mật DB/HTTP, Toàn vẹn API & Cải tiến UX Nhập nhanh | Đã triển khai | [SPEC-003-security-hardening-and-ux-polish.md](specs/SPEC-003-security-hardening-and-ux-polish.md) |
 | _Template_ | Mẫu tạo spec con mới | — | [\_template.md](specs/_template.md) |

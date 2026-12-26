@@ -5,7 +5,7 @@ import { CalendarClock, CheckCircle2, RefreshCw, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useToast } from "@/components/ToastProvider";
-import { apiFetch } from "@/lib/client-api";
+import { ApiClientError, apiFetch } from "@/lib/client-api";
 import { formatVND, getTodayVN } from "@/lib/domain/date";
 import { ENTITY_LABELS, type EntityType, type PaymentMethod } from "@/lib/types";
 
@@ -132,6 +132,7 @@ export default function TasksPage() {
           method: "POST",
           body: JSON.stringify({
             txn_date: confirmDate,
+            expected_next_due_date: confirmItem.next_due_date,
             amount,
             payment_method: confirmMethod,
             note: confirmNote.trim() || confirmItem.name,
@@ -142,7 +143,13 @@ export default function TasksPage() {
       showToast(`Đã ghi sổ! Kỳ tiếp theo: ${res.next_due_date}`);
       await loadAll();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không thể xác nhận", "error");
+      if (err instanceof ApiClientError && err.code === "ALREADY_CONFIRMED") {
+        setConfirmItem(null);
+        showToast(err.message, "info");
+        await loadAll();
+      } else {
+        showToast(err instanceof Error ? err.message : "Không thể xác nhận", "error");
+      }
     } finally {
       setConfirming(false);
     }

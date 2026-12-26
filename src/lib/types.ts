@@ -52,10 +52,6 @@ export interface BootstrapResponse {
     default_entity: EntityType;
   };
   categories: CategoryDTO[];
-  settings: {
-    babysitter_base_fee: number;
-    babysitter_meal_fee: number;
-  };
   recent_today: TransactionItemDTO[];
 }
 

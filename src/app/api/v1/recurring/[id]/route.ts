@@ -3,8 +3,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { allocationRules, recurringRules } from "@/db/schema";
-import { ApiError, handleApiError, readJsonBody } from "@/lib/api-response";
+import { ApiError, handleApiError, parseDateParam, readJsonBody } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
+import { assertCategoryMatchesType } from "@/lib/services/transactions";
 
 const patchRecurringSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
@@ -45,8 +46,14 @@ export async function PATCH(
       throw new ApiError(404, "NOT_FOUND", "Không tìm thấy khoản định kỳ");
     }
 
+    const nextType = parsed.type ?? existing.type;
     const nextEntity = parsed.entity ?? existing.entity;
     const nextCategoryId = parsed.category_id ?? existing.categoryId;
+    const nextDueDate = parsed.next_due_date
+      ? parseDateParam(parsed.next_due_date, "Ngày đến hạn tiếp theo")
+      : existing.nextDueDate;
+
+    await assertCategoryMatchesType(db, nextCategoryId, nextType);
     if (nextEntity === "shared") {
       const [rule] = await db
         .select({ id: allocationRules.id })
@@ -74,7 +81,7 @@ export async function PATCH(
         intervalMonths: parsed.interval_months ?? existing.intervalMonths,
         amortizeMonths: parsed.amortize_months ?? existing.amortizeMonths,
         dayOfMonth: parsed.day_of_month ?? existing.dayOfMonth,
-        nextDueDate: parsed.next_due_date ?? existing.nextDueDate,
+        nextDueDate,
         isActive: parsed.is_active ?? existing.isActive,
       })
       .where(eq(recurringRules.id, id))

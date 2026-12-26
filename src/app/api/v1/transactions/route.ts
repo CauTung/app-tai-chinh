@@ -3,7 +3,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { categories, transactionAllocations, transactions, users } from "@/db/schema";
-import { ApiError, handleApiError, parseMonthParam, readJsonBody } from "@/lib/api-response";
+import {
+  ApiError,
+  handleApiError,
+  parseDateParam,
+  parseMonthParam,
+  readJsonBody,
+} from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import {
   formatISOOffsetVN,
@@ -13,7 +19,11 @@ import {
   toMonthStart,
 } from "@/lib/domain/date";
 import { getRecentTodayTransactions } from "@/lib/queries/recent-today";
-import { insertAllocations, resolveAndBuildAllocations } from "@/lib/services/transactions";
+import {
+  assertCategoryMatchesType,
+  insertAllocations,
+  resolveAndBuildAllocations,
+} from "@/lib/services/transactions";
 
 const createTxnSchema = z.object({
   txn_date: z
@@ -39,6 +49,7 @@ export async function GET(request: Request) {
     const allocatedEntity = searchParams.get("allocated_entity");
     const type = searchParams.get("type") || "all";
     const source = searchParams.get("source");
+    const hasTxnDate = searchParams.has("txn_date");
     const txnDateParam = searchParams.get("txn_date");
     const limitParam = Number(searchParams.get("limit") || "30");
     const limit = Math.min(Math.max(Number.isFinite(limitParam) ? limitParam : 30, 1), 100);
@@ -143,8 +154,9 @@ export async function GET(request: Request) {
     const { start, end } = getMonthDateRange(month);
     const conditions: SQL[] = [isNull(transactions.deletedAt)];
 
-    if (txnDateParam && /^\d{4}-\d{2}-\d{2}$/.test(txnDateParam)) {
-      conditions.push(eq(transactions.txnDate, txnDateParam));
+    if (hasTxnDate) {
+      const validDate = parseDateParam(txnDateParam ?? "", "Tham số txn_date");
+      conditions.push(eq(transactions.txnDate, validDate));
     } else {
       conditions.push(gte(transactions.txnDate, start), lte(transactions.txnDate, end));
     }
@@ -226,11 +238,16 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
     const parsed = createTxnSchema.parse(body);
 
-    const txnDate = parsed.txn_date ?? getTodayVN();
+    const txnDate = parsed.txn_date
+      ? parseDateParam(parsed.txn_date, "Ngày giao dịch")
+      : getTodayVN();
     const categoryId = parsed.type === "transfer" ? null : (parsed.category_id ?? null);
 
-    if (parsed.type !== "transfer" && !categoryId) {
-      throw new ApiError(400, "VALIDATION_ERROR", "Vui lòng chọn danh mục");
+    if (parsed.type !== "transfer") {
+      if (!categoryId) {
+        throw new ApiError(400, "VALIDATION_ERROR", "Vui lòng chọn danh mục");
+      }
+      await assertCategoryMatchesType(db, categoryId, parsed.type);
     }
 
     // Soft duplicate guard: 30 minutes window for expenses with same amount & category_id

@@ -1,7 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { allocationRules, appSettings, categories } from "@/db/schema";
+import { allocationRules, categories } from "@/db/schema";
 import { handleApiError } from "@/lib/api-response";
 import { requireSession } from "@/lib/auth";
 import { getRecentTodayTransactions } from "@/lib/queries/recent-today";
@@ -12,14 +12,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const isLite = searchParams.get("lite") === "1";
 
-    const [catRows, ruleRows, settingRows, recentToday] = await Promise.all([
-      db
-        .select()
-        .from(categories)
-        .where(eq(categories.isActive, true))
-        .orderBy(asc(categories.sortOrder), asc(categories.id)),
+    const [catRows, ruleRows, recentToday] = await Promise.all([
+      db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.id)),
       db.select().from(allocationRules),
-      isLite ? Promise.resolve([]) : db.select().from(appSettings),
       isLite ? Promise.resolve([]) : getRecentTodayTransactions(5),
     ]);
 
@@ -33,8 +28,6 @@ export async function GET(request: Request) {
         },
       ])
     );
-
-    const settingsMap = new Map(settingRows.map((s) => [s.key, s.value]));
 
     return NextResponse.json({
       user: {
@@ -54,12 +47,9 @@ export async function GET(request: Request) {
         ask_shop_picker: c.askShopPicker,
         default_amortize_months: c.defaultAmortizeMonths,
         sort_order: c.sortOrder,
+        is_active: c.isActive,
         allocation_rule: c.defaultEntity === "shared" ? (ruleMap.get(c.id) ?? null) : null,
       })),
-      settings: {
-        babysitter_base_fee: Number(settingsMap.get("babysitter_base_fee") ?? "50000"),
-        babysitter_meal_fee: Number(settingsMap.get("babysitter_meal_fee") ?? "30000"),
-      },
       recent_today: recentToday,
     });
   } catch (err) {

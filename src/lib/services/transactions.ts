@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   allocationRules,
+  categories,
   transactionAllocations,
   type EntityType,
   type TransactionType,
@@ -10,6 +11,30 @@ import { ApiError } from "@/lib/api-response";
 import { buildAllocations, type AllocationRow } from "@/lib/domain/allocations";
 
 type DbExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
+
+export async function assertCategoryMatchesType(
+  executor: DbExecutor,
+  categoryId: number,
+  expectedType: "income" | "expense"
+): Promise<void> {
+  const [cat] = await executor
+    .select({ id: categories.id, type: categories.type, name: categories.name })
+    .from(categories)
+    .where(eq(categories.id, categoryId))
+    .limit(1);
+
+  if (!cat) {
+    throw new ApiError(400, "REFERENCE_ERROR", "Danh mục không tồn tại");
+  }
+  if (cat.type !== expectedType) {
+    const expectedLabel = expectedType === "income" ? "Thu" : "Chi";
+    throw new ApiError(
+      400,
+      "CATEGORY_TYPE_MISMATCH",
+      `Danh mục "${cat.name}" không thuộc loại ${expectedLabel}`
+    );
+  }
+}
 
 export async function resolveAndBuildAllocations(
   executor: DbExecutor,

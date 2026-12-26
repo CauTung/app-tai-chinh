@@ -17,11 +17,13 @@ import {
 function TransactionLedgerContent({
   initialMonth,
   refreshKey,
+  disableEscape,
   onClose,
   onSelectTransaction,
 }: {
   initialMonth?: string;
   refreshKey: number;
+  disableEscape: boolean;
   onClose: () => void;
   onSelectTransaction: (txn: TransactionItemDTO) => void;
 }) {
@@ -35,12 +37,13 @@ function TransactionLedgerContent({
   const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
+    if (disableEscape) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [disableEscape, onClose]);
 
   useEffect(() => {
     let active = true;
@@ -264,12 +267,14 @@ export function TransactionLedgerSheet({
   open,
   initialMonth,
   refreshKey = 0,
+  disableEscape = false,
   onClose,
   onSelectTransaction,
 }: {
   open: boolean;
   initialMonth?: string;
   refreshKey?: number;
+  disableEscape?: boolean;
   onClose: () => void;
   onSelectTransaction: (txn: TransactionItemDTO) => void;
 }) {
@@ -279,6 +284,7 @@ export function TransactionLedgerSheet({
       key={initialMonth ?? "current"}
       initialMonth={initialMonth}
       refreshKey={refreshKey}
+      disableEscape={disableEscape}
       onClose={onClose}
       onSelectTransaction={onSelectTransaction}
     />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import { AmountInput, computeActualAmount } from "@/components/AmountInput";
 import { AppShell } from "@/components/AppShell";
@@ -37,8 +37,10 @@ export default function QuickEntryPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [entity, setEntity] = useState<EntityType>("family");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const hasTouchedPaymentRef = useRef(false);
   const [amortizeMonths, setAmortizeMonths] = useState(1);
   const [txnDate, setTxnDate] = useState(() => getTodayVN());
+  const isCustomDateRef = useRef(false);
   const [note, setNote] = useState("");
 
   const [showAllCats, setShowAllCats] = useState(false);
@@ -55,15 +57,38 @@ export default function QuickEntryPage() {
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [ledgerRefreshKey, setLedgerRefreshKey] = useState(0);
 
+  // Auto-refresh date after midnight when PWA resumes from background
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !isCustomDateRef.current) {
+        setTxnDate(getTodayVN());
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  function handleSelectPaymentMethod(nextMethod: PaymentMethod) {
+    hasTouchedPaymentRef.current = true;
+    setPaymentMethod(nextMethod);
+    try {
+      window.localStorage.setItem("fam_last_payment_method", nextMethod);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   const loadBootstrap = useCallback(async () => {
     setLoadError(null);
     try {
       const data = await apiFetch<BootstrapResponse>("/api/v1/bootstrap");
       setBootstrap(data);
-      // Pre-select first expense category if none selected
+      // Pre-select first active expense category if none selected
       setSelectedCategoryId((prev) => {
         if (prev !== null) return prev;
-        const firstExp = data.categories.find((c) => c.type === "expense");
+        const firstExp = data.categories.find(
+          (c) => c.type === "expense" && c.is_active !== false
+        );
         if (firstExp) {
           setEntity(firstExp.default_entity);
           setAmortizeMonths(firstExp.default_amortize_months);
@@ -87,9 +112,21 @@ export default function QuickEntryPage() {
         if (!active) return;
         setLoadError(null);
         setBootstrap(data);
+        if (!hasTouchedPaymentRef.current) {
+          try {
+            const savedMethod = window.localStorage.getItem("fam_last_payment_method");
+            if (savedMethod === "cash" || savedMethod === "bank") {
+              setPaymentMethod(savedMethod);
+            }
+          } catch {
+            // ignore storage errors
+          }
+        }
         setSelectedCategoryId((prev) => {
           if (prev !== null) return prev;
-          const firstExp = data.categories.find((c) => c.type === "expense");
+          const firstExp = data.categories.find(
+            (c) => c.type === "expense" && c.is_active !== false
+          );
           if (firstExp) {
             setEntity(firstExp.default_entity);
             setAmortizeMonths(firstExp.default_amortize_months);
@@ -114,7 +151,7 @@ export default function QuickEntryPage() {
 
   const categoriesForType = useMemo(() => {
     if (!bootstrap || type === "transfer") return [];
-    return bootstrap.categories.filter((c) => c.type === type);
+    return bootstrap.categories.filter((c) => c.type === type && c.is_active !== false);
   }, [bootstrap, type]);
 
   const visibleCategories = useMemo(() => {
@@ -140,7 +177,8 @@ export default function QuickEntryPage() {
       setAmortizeMonths(1);
       return;
     }
-    const list = bootstrap?.categories.filter((c) => c.type === nextType) ?? [];
+    const list =
+      bootstrap?.categories.filter((c) => c.type === nextType && c.is_active !== false) ?? [];
     const first = list[0];
     if (first) {
       setSelectedCategoryId(first.id);
@@ -220,7 +258,7 @@ export default function QuickEntryPage() {
   }, [type, entity, selectedCategory, amortizeMonths]);
 
   const todayVN = getTodayVN();
-  const hasCustomAdvanced = txnDate !== todayVN || amortizeMonths > 1 || Boolean(note.trim());
+  const hasCustomAdvanced = txnDate !== todayVN || amortizeMonths > 1;
 
   return (
     <AppShell title="Nhập nhanh" userDisplayName={bootstrap?.user.display_name}>
@@ -369,7 +407,7 @@ export default function QuickEntryPage() {
           </div>
         ) : null}
 
-        {/* Payment method quick toggle + Advanced options */}
+        {/* Payment method quick toggle + Quick note + Advanced options */}
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
           <div className="grid grid-cols-2 gap-2">
             {(
@@ -381,7 +419,7 @@ export default function QuickEntryPage() {
               <button
                 key={pm.key}
                 type="button"
-                onClick={() => setPaymentMethod(pm.key)}
+                onClick={() => handleSelectPaymentMethod(pm.key)}
                 className={`rounded-xl border py-2.5 text-xs font-bold transition-colors ${
                   paymentMethod === pm.key
                     ? "border-slate-900 bg-slate-900 text-white"
@@ -393,10 +431,21 @@ export default function QuickEntryPage() {
             ))}
           </div>
 
+          <div className="mt-2.5">
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={500}
+              placeholder="Ghi chú nhanh (VD: thịt cá, sơn móng, tiền điện...)"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-slate-900 outline-none placeholder:text-slate-400 focus:border-teal-600 focus:bg-white"
+            />
+          </div>
+
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="mt-2.5 flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
+            className="mt-2 flex w-full items-center justify-between gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
           >
             <div className="flex flex-wrap items-center gap-1.5 text-left">
               <span>Tùy chọn thêm</span>
@@ -412,14 +461,9 @@ export default function QuickEntryPage() {
                       Chia {amortizeMonths}T
                     </span>
                   ) : null}
-                  {note.trim() ? (
-                    <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
-                      Có ghi chú
-                    </span>
-                  ) : null}
                 </>
               ) : (
-                <span className="font-normal text-slate-400">(ngày, chia tháng, ghi chú, đổi giỏ)</span>
+                <span className="font-normal text-slate-400">(ngày, chia tháng, đổi giỏ)</span>
               )}
             </div>
             {showAdvanced ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
@@ -435,7 +479,11 @@ export default function QuickEntryPage() {
                   <input
                     type="date"
                     value={txnDate}
-                    onChange={(e) => setTxnDate(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setTxnDate(next);
+                      isCustomDateRef.current = Boolean(next) && next !== getTodayVN();
+                    }}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
                   />
                 </div>
@@ -464,37 +512,38 @@ export default function QuickEntryPage() {
               {type !== "transfer" ? (
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">
-                    Phân bổ P&L cho nhiều tháng
+                    Phân bổ P&L cho nhiều tháng (1–24)
                   </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[1, 2, 3, 6].map((m) => (
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 6, 12].map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => setAmortizeMonths(m)}
-                        className={`rounded-xl border py-2 text-xs font-semibold ${
+                        className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
                           amortizeMonths === m
                             ? "border-teal-700 bg-teal-700 text-white"
                             : "border-slate-200 bg-slate-50 text-slate-700"
                         }`}
                       >
-                        {m} tháng
+                        {m}T
                       </button>
                     ))}
+                    <input
+                      type="number"
+                      min={1}
+                      max={24}
+                      aria-label="Số tháng phân bổ tùy chỉnh"
+                      value={amortizeMonths}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isInteger(v) && v >= 1 && v <= 24) setAmortizeMonths(v);
+                      }}
+                      className="w-14 rounded-xl border border-slate-200 px-2 py-2 text-center text-xs font-bold text-slate-900 outline-none focus:border-teal-600"
+                    />
                   </div>
                 </div>
               ) : null}
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Ghi chú</label>
-                <input
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="VD: Mua thịt cá, đóng tiền điện..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-900 outline-none focus:border-teal-600"
-                />
-              </div>
             </div>
           ) : null}
         </div>
@@ -603,6 +652,7 @@ export default function QuickEntryPage() {
       <TransactionLedgerSheet
         open={ledgerOpen}
         refreshKey={ledgerRefreshKey}
+        disableEscape={Boolean(editingTxn)}
         onClose={() => setLedgerOpen(false)}
         onSelectTransaction={(txn) => setEditingTxn(txn)}
       />
